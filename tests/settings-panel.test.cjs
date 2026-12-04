@@ -73,6 +73,7 @@ function pointerPanel() {
     getContext() { return { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
       putImageData: data => { this.pixels = data.data; } }; }
     focus() {}
+    getBoundingClientRect() { return { left: 80, top: 744 }; }
     setPointerCapture() {}
     dispatch(type, overrides = {}) {
       this.listeners[type]({ type, pointerId: 1, button: 0, clientX: 500, clientY: 100,

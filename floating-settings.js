@@ -18,11 +18,12 @@
       outline: 3px solid var(--color-text-brand, #81b64c); outline-offset: 2px; }
     .launcher, .panel { pointer-events: auto; color: var(--color-text-default, light-dark(#25303b, #f0f3f6));
       background: var(--color-bg-opaque, light-dark(#fff, #262421)); }
-    .launcher { position: absolute; bottom: 24px; left: calc(62px + 18px); width: 32px; height: 32px;
+    .launcher { position: absolute; bottom: 24px; left: calc(var(--navWidth, 56px) + 24px); width: 32px; height: 32px;
       padding: 0; border: 1px solid var(--color-text-brand, #81b64c); border-radius: 50%; box-shadow: 0 2px 8px #0003; }
     .launcher img, .launcher canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
     @media (max-width: 768px) {
-      .launcher { bottom: calc(100vh - 32px - 12px); left: calc(160px + 18px); }
+      .launcher { bottom: calc(100vh - 32px - 12px);
+        left: min(calc(var(--navWidth, 154px) + 24px), max(0px, calc(100% - 44px))); }
     }
     .panel { position: absolute; display: flex; flex-direction: column; border: 1px solid #8883; border-radius: 8px;
       box-shadow: 0 8px 30px #0005; overflow: hidden; }
@@ -46,6 +47,13 @@
     input { accent-color: var(--color-text-brand, #81b64c); }
     input[type=range] { width: 100%; }
     .status:empty { display: none; }
+    .status:not(:empty), #fog-board-status { padding: 4px 6px; border-left: 3px solid light-dark(#a32323, #ff9992);
+      background: light-dark(#fbe9e8, #493130); border-radius: 2px; }
+    .status[data-kind="success"] { border-left-color: light-dark(#28723c, #a4d878);
+      background: light-dark(#e9f3e8, #304131); }
+    #fog-board-status { border-left-color: light-dark(#25659a, #8ec5ef);
+      background: light-dark(#e8f1fa, #293c4b); }
+    .status:not(:empty) { font-weight: 600; }
     .status--error { color: light-dark(#b42318, #ffb4ab); }
     .status--success { color: light-dark(#137333, #8ddb9f); }
     .footer-divider { flex-shrink: 0; padding-inline: 12px; overflow: hidden; scrollbar-gutter: stable; }
@@ -117,6 +125,10 @@
     if (typeof value?.height === "number" && Number.isFinite(value.height)) return;
     panel.style.height = "auto";
     layout({ ...value, height: panel.offsetHeight });
+    if (value?.left == null && value?.top == null) {
+      const anchor = launcher.getBoundingClientRect();
+      layout({ ...currentGeometry, left: anchor.left, top: anchor.top - currentGeometry.height - 12 });
+    }
   }
   function persist() {
     revision++;
@@ -191,9 +203,70 @@
     move = root.querySelector(".move");
     resize = root.querySelector(".resize");
     refreshStatus = globalThis.ChessSettingsView.mount(root.querySelector(".content"), {
+      manageSuccessStatus: true,
       readBoardStatus: () => ({ status: globalThis.ChessFogStatus?.read() || "Overlay unavailable. Reload this tab after updating the extension." }),
       subscribeBoardStatus: listener => globalThis.ChessFogStatus?.subscribe(listener),
     });
+    const content = root.querySelector(".content");
+    const fadingStatuses = new WeakMap();
+    const statusTimers = new WeakMap();
+    const motionReduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    function dismiss(status) {
+      clearTimeout(statusTimers.get(status));
+      statusTimers.delete(status);
+      if (motionReduced?.matches || !status.animate) {
+        status.textContent = "";
+        return;
+      }
+      fadingStatuses.get(status)?.cancel();
+      const fade = status.animate([
+        { opacity: 1, height: `${status.offsetHeight}px`, paddingTop: "4px", paddingBottom: "4px", overflow: "hidden" },
+        { opacity: 0, height: "0px", paddingTop: "0px", paddingBottom: "0px", overflow: "hidden" },
+      ], { duration: 300, easing: "ease-in", fill: "forwards" });
+      fadingStatuses.set(status, fade);
+      fade.onfinish = () => {
+        fadingStatuses.delete(status);
+        if (status.textContent === "Saved.") status.textContent = "";
+        fade.cancel();
+      };
+    }
+    const statusObserver = new MutationObserver(records => {
+      for (const record of records) {
+        const status = record.target.nodeType === 3 ? record.target.parentElement : record.target;
+        if (!status?.classList?.contains("status") && status?.id !== "fog-board-status") continue;
+        if (status.textContent && !motionReduced?.matches && status.animate) {
+          status.animate([
+            { opacity: 0, height: "0px", paddingTop: "0px", paddingBottom: "0px", overflow: "hidden" },
+            { opacity: 1, height: `${status.offsetHeight}px`, paddingTop: "4px", paddingBottom: "4px", overflow: "hidden" },
+          ], { duration: 300, easing: "ease-out" });
+        }
+        if (!status.classList.contains("status")) continue;
+        clearTimeout(statusTimers.get(status));
+        statusTimers.delete(status);
+        fadingStatuses.get(status)?.cancel();
+        fadingStatuses.delete(status);
+        if (status.textContent === "Saved.") status.dataset.kind = "success";
+        else delete status.dataset.kind;
+        if (status.textContent !== "Saved.") continue;
+        statusTimers.set(status, setTimeout(() => {
+          if (status.textContent === "Saved.") dismiss(status);
+        }, 1800));
+        for (const other of content.querySelectorAll(".status")) {
+          if (other === status || other.textContent !== "Saved." || fadingStatuses.has(other)) continue;
+          dismiss(other);
+        }
+      }
+    });
+    statusObserver.observe(content, { childList: true, characterData: true, subtree: true });
+    const contentObserver = globalThis.ResizeObserver && new ResizeObserver(() => {
+      if (panel.hidden || drag) return;
+      const extra = Math.max(0, content.scrollHeight - content.clientHeight);
+      if (!extra) return;
+      const bottom = currentGeometry.top + currentGeometry.height;
+      const height = Math.min(innerHeight - 24, currentGeometry.height + extra);
+      layout({ ...currentGeometry, height, top: bottom - height });
+    });
+    if (contentObserver) for (const section of content.children) contentObserver.observe(section);
     root.querySelector(".close").addEventListener("click", close);
     for (const control of [move, resize]) {
       control.addEventListener("pointerdown", startPointer);

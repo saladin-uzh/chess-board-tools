@@ -9,6 +9,7 @@
     const volume = root.querySelector("#tick-volume");
     const volumeValue = root.querySelector("#tick-volume-value");
     const controls = [keyboard, ticking, frequency, volume];
+    const keyboardStatus = root.querySelector("#keyboard-save-status");
     const status = root.querySelector("#assist-save-status");
     let saved = normalizeAssist(null);
     let revision = 0;
@@ -33,7 +34,7 @@
       if (revision === loadRevision) saved = normalizeAssist(data[ASSIST_STORAGE_KEY]);
     }).catch(() => { status.textContent = "Board helper settings unavailable. Using defaults."; })
       .finally(() => { loading = false; render(); });
-    async function save() {
+    async function save(targetStatus) {
       if (loading || saving) return;
       const next = normalizeAssist({ keyboard: keyboard.checked, ticking: ticking.checked,
         tickMode: ["auto", "increment"].includes(frequency.value) ? frequency.value : "amount",
@@ -44,11 +45,11 @@
       try {
         await saveSyncedPreferences(ASSIST_STORAGE_KEY, next);
         if (revision === saveRevision) saved = next;
-        status.textContent = "Saved.";
-      } catch { status.textContent = "Could not save board helper settings."; }
+        targetStatus.textContent = "Saved.";
+      } catch { targetStatus.textContent = "Could not save board helper settings."; }
       finally { saving = false; render(); }
     }
-    for (const control of controls) control.addEventListener("change", save);
+    for (const control of controls) control.addEventListener("change", () => save(control === keyboard ? keyboardStatus : status));
     volume.addEventListener("input", () => { volumeValue.textContent = `${volume.value}%`; });
   };
 })();
