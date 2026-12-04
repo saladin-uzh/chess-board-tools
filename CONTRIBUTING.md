@@ -46,7 +46,7 @@ Run the relevant tests first. Before submitting a code change, run:
 
 ```sh
 node --test tests/*.test.cjs
-for file in *.js; do node --check "$file" || exit; done
+find src -name '*.js' -print0 | xargs -0 -n 1 node --check
 git diff --check
 ```
 

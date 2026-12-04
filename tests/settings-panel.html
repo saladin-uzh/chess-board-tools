@@ -49,17 +49,17 @@
   fixture.open = () => { let result; messages.forEach(listener => listener({ type: "chess-open-settings" }, {}, response => { result = response; })); return result; };
   document.querySelector("#confirm").addEventListener("click", () => fixture.confirms++);
 </script>
-<script src="../settings.js"></script>
-<script src="../content.js"></script>
-<script src="../popup.js"></script>
-<script src="../assist-popup.js"></script>
-<script src="../arrow-popup.js"></script>
-<script src="../player-popup.js"></script>
-<script src="../fog-popup.js"></script>
-<script src="../settings-view.js"></script>
-<script src="../settings-layout.js"></script>
-<script src="../floating-settings-geometry.js"></script>
-<script src="../floating-settings.js"></script>
+<script src="../src/shared/settings.js"></script>
+<script src="../src/content/content.js"></script>
+<script src="../src/settings/popup.js"></script>
+<script src="../src/features/board-assist/assist-popup.js"></script>
+<script src="../src/features/arrows/arrow-popup.js"></script>
+<script src="../src/features/player-privacy/player-popup.js"></script>
+<script src="../src/features/piece-vision/fog-popup.js"></script>
+<script src="../src/settings/settings-view.js"></script>
+<script src="../src/settings/settings-layout.js"></script>
+<script src="../src/settings/floating-settings-geometry.js"></script>
+<script src="../src/settings/floating-settings.js"></script>
 <script>
   window.settingsFixtureDone = (async () => {
     const results = document.querySelector("#results");

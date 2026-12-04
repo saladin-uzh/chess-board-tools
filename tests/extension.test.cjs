@@ -72,8 +72,8 @@ function contentHarness() {
       },
     },
   });
-  run(context, "settings.js");
-  run(context, "content.js");
+  run(context, "src/shared/settings.js");
+  run(context, "src/content/content.js");
   return {
     storage, confirm, cancel,
     change: (value, area = "sync") =>
@@ -100,7 +100,7 @@ function popupHarness(delayedSave = false) {
   let storageListener;
   class Select {
     constructor(id) {
-      const tag = read("settings-view.js").match(new RegExp(`<select id="${id}"[^>]*>`));
+      const tag = read("src/settings/settings-view.js").match(new RegExp(`<select id="${id}"[^>]*>`));
       this.disabled = /\bdisabled\b/.test(tag[0]);
       this.value = "";
       this.listeners = {};
@@ -142,8 +142,8 @@ function popupHarness(delayedSave = false) {
       },
     },
   });
-  run(context, "settings.js");
-  run(context, "popup.js");
+  run(context, "src/shared/settings.js");
+  run(context, "src/settings/popup.js");
   context.ChessSettingsControllers.shortcuts(context.document);
   return { storage, save, confirm, cancel, status, writes,
     change: (value, area = "sync", key = "keybindings") =>
@@ -357,7 +357,7 @@ test("active input focus and composed editable targets suppress all hotkeys", as
 
 
 test("normalization enforces action-specific options and preserves valid stored values", () => {
-  const context = vm.createContext({}); run(context, "settings.js");
+  const context = vm.createContext({}); run(context, "src/shared/settings.js");
   const { normalizeKeybindings: normalize, CONFIRM_KEYS, CANCEL_KEYS } = context.ChessConfirmMoveSettings;
   assert.deepEqual(plain(CONFIRM_KEYS.map(key => key.code)), ["Enter", "Space", "Control"]);
   assert.deepEqual(plain(CANCEL_KEYS.map(key => key.code)), ["Escape", "Space", "Control"]);

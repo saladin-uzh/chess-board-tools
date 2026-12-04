@@ -7,13 +7,13 @@ const root = path.resolve(__dirname, '..');
 const source = file => fs.readFileSync(path.join(root, file), 'utf8');
 const attachPreferencesWorker = require('./preferences-harness.cjs');
 const run = (context, file) => {
-  if (file === 'settings.js' && context.chrome?.storage) attachPreferencesWorker(context.chrome);
+  if (file === 'src/shared/settings.js' && context.chrome?.storage) attachPreferencesWorker(context.chrome);
   return vm.runInContext(source(file), context, { filename: file });
 };
 const context = vm.createContext({});
-run(context, 'fog-visibility.js');
-run(context, 'settings.js');
-run(context, 'fog-board.js');
+run(context, 'src/features/piece-vision/fog-visibility.js');
+run(context, 'src/shared/settings.js');
+run(context, 'src/features/piece-vision/fog-board.js');
 const { parseFEN, visibility, squareIndex } = context.ChessFogVisibility;
 const { normalizeFog } = context.ChessConfirmMoveSettings;
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -251,7 +251,7 @@ function popup(options = {}) {
       onChanged: { addListener: fn => changed.add(fn), removeListener: fn => changed.delete(fn) },
     } },
   });
-  run(ctx, 'settings.js'); run(ctx, 'fog-popup.js'); ctx.ChessSettingsControllers.fog(ctx.document, options);
+  run(ctx, 'src/shared/settings.js'); run(ctx, 'src/features/piece-vision/fog-popup.js'); ctx.ChessSettingsControllers.fog(ctx.document, options);
   return { elements, load, write, writes, change(value, area = 'sync') { for (const fn of [...changed]) fn({ fogPreferences: { newValue: value } }, area); } };
 }
 
@@ -332,7 +332,7 @@ test('MAIN bridge reads full FEN only in verified modes and rejects unfinished i
   let response;
   board.dispatchEvent = event => { response = JSON.parse(event.detail); };
   const ctx = vm.createContext({ document: { addEventListener: (name, fn) => { handler = fn; } }, HTMLElement, CustomEvent, location: { pathname: '/play/computer' } });
-  run(ctx, 'fog-bridge.js');
+  run(ctx, 'src/features/piece-vision/fog-bridge.js');
   handler({ target: board });
   assert.equal(response.side, 'black');
   assert.equal(response.selected, index('e4'));
@@ -379,7 +379,7 @@ test('puzzle bridge and adapter allow only Rated, Learning and Daily on their na
   const c = vm.createContext({ HTMLElement: Element, location,
     CustomEvent: class { constructor(type, options) { this.detail = options.detail; } },
     document: { addEventListener: (type, fn) => { handler = fn; } } });
-  run(c, 'fog-bridge.js'); run(c, 'fog-visibility.js'); run(c, 'fog-board.js');
+  run(c, 'src/features/piece-vision/fog-bridge.js'); run(c, 'src/features/piece-vision/fog-visibility.js'); run(c, 'src/features/piece-vision/fog-board.js');
   const validate = () => c.ChessFogBoard.validateSnapshot(response, board, location.pathname, 'auto');
   for (const [route, id] of [['/puzzles/rated', 'board-primary'], ['/puzzles/learning', 'board-primary'], ['/daily', 'board-board']]) {
     for (flipped of [false, true]) for (mode of ['playing', 'analysis', 'passive-observing']) {
@@ -402,7 +402,7 @@ test('puzzle bridge and adapter allow only Rated, Learning and Daily on their na
 
 test('both fog worlds inject on puzzle routes for SPA transitions while retaining runtime exclusions', () => {
   const manifest = JSON.parse(source('manifest.json'));
-  for (const file of ['fog-bridge.js', 'fog-content.js']) {
+  for (const file of ['src/features/piece-vision/fog-bridge.js', 'src/features/piece-vision/fog-content.js']) {
     const matches = manifest.content_scripts.find(entry => entry.js.includes(file)).matches;
     assert.deepEqual(matches, ['https://www.chess.com/*']);
   }
@@ -453,9 +453,9 @@ function controller() {
       local: { get: async () => ({}) }, sync: { get: () => loading.promise }, onChanged: { addListener: fn => storageChange.add(fn), removeListener: fn => storageChange.delete(fn) },
     } },
   });
-  run(ctx, 'settings.js'); run(ctx, 'fog-visibility.js');
+  run(ctx, 'src/shared/settings.js'); run(ctx, 'src/features/piece-vision/fog-visibility.js');
   ctx.ChessFogBoard = { read: () => snapshot };
-  run(ctx, 'fog-content.js');
+  run(ctx, 'src/features/piece-vision/fog-content.js');
   const tick = () => {
     timers.forEach(fn => fn());
     const pending = Array.from(frames.values()); frames.clear(); pending.forEach(fn => fn());
