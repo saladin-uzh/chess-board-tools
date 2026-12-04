@@ -20,6 +20,7 @@
           <span>Keyboard board control</span><input id="keyboard-enabled" type="checkbox" disabled>
         </label>
         <p>Use physical QWERTY keys: b then 2; promotion q/r/b/n. Pauses in input fields.</p>
+        <p class="status" id="keyboard-save-status" role="status" aria-live="polite"></p>
         <label class="field fog-toggle" for="ticking-enabled">
           <span>Tick during my turn</span><input id="ticking-enabled" type="checkbox" disabled>
         </label>
@@ -87,7 +88,7 @@
     mount(root, options = {}) {
       root.innerHTML = markup;
       const { shortcuts, assist, fog, arrows, players } = globalThis.ChessSettingsControllers;
-      shortcuts(root);
+      shortcuts(root, options);
       assist(root);
       arrows(root);
       players(root);

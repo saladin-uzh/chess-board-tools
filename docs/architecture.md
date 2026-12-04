@@ -6,24 +6,29 @@ of truth for injected files and URL matches.
 
 ## Modules
 
+Runtime code lives in `src/`. Shared storage code lives in `src/shared/` and
+`src/background/`, page entry points and settings surfaces in `src/content/` and
+`src/settings/`, and board features in `src/features/`. Keep `manifest.json` at
+the extension root and use it to check script paths and load order.
+
 | Files | Responsibility |
 | --- | --- |
-| `settings.js` | Shared selectors, shortcut choices, normalization and worker storage requests |
-| `preferences-worker.js` | Per-key queues for helper preference loads, migration and saves across extension contexts |
-| `content.js` | Confirm/cancel shortcuts; legacy and suffixed Chess.com button classes; premove cancellation fallback |
-| `popup.html`, `popup.css`, `popup.js` | Popup layout, appearance and shortcut settings |
-| `assist-popup.js`, `fog-popup.js` | Synced helper preferences and overlay status |
-| `settings-view.js`, `popup-entry.js` | Shared settings markup and toolbar entry point; the popup controllers initialize against either UI root |
-| `floating-settings.js`, `floating-settings-geometry.js` | Isolated-world page panel, local geometry, focus and SPA lifecycle |
-| `assist-bridge.js` | Read-only MAIN-world board snapshots for coordinates, clock metadata and premove counts |
-| `assist-board.js` | Snapshot validation, square geometry and native pointer-event dispatch |
-| `assist-content.js`, `assist.css` | Active visible board selection, coordinate/promotion input and helper lifecycle |
-| `assist-timer.js` | Own-turn scheduling and Web Audio ticks |
-| `fog-bridge.js`, `fog-board.js` | Read-only MAIN-world adapter and restricted standard-board snapshot validation |
-| `fog-visibility.js` | FEN parsing and piece-visibility calculation |
-| `fog-content.js`, `fog.css` | Overlay lifecycle, selection outlines and rendering layers |
-| `arrow-board.js`, `arrow-content.js`, `arrow.css`, `arrow-popup.js` | Native SVG arrow reading, per-color numbering, passive labels and synced toggle |
-| `player-content.js`, `player.css`, `player-popup.js` | Optional board player identity masking, color labels and synced preference |
+| `src/shared/settings.js` | Shared selectors, shortcut choices, normalization and worker storage requests |
+| `src/background/preferences-worker.js` | Per-key queues for helper preference loads, migration and saves across extension contexts |
+| `src/content/content.js` | Confirm/cancel shortcuts; legacy and suffixed Chess.com button classes; premove cancellation fallback |
+| `src/settings/toolbar/popup.html`, `src/settings/toolbar/popup.css`, `src/settings/popup.js` | Popup layout, appearance and shortcut settings |
+| `src/features/board-assist/assist-popup.js`, `src/features/piece-vision/fog-popup.js` | Synced helper preferences and overlay status |
+| `src/settings/settings-view.js`, `src/settings/toolbar/popup-entry.js` | Shared settings markup and toolbar entry point; the popup controllers initialize against either UI root |
+| `src/settings/floating-settings.js`, `src/settings/floating-settings-geometry.js` | Isolated-world page panel, local geometry, focus and SPA lifecycle |
+| `src/features/board-assist/assist-bridge.js` | Read-only MAIN-world board snapshots for coordinates, clock metadata and premove counts |
+| `src/features/board-assist/assist-board.js` | Snapshot validation, square geometry and native pointer-event dispatch |
+| `src/features/board-assist/assist-content.js`, `src/features/board-assist/assist.css` | Active visible board selection, coordinate/promotion input and helper lifecycle |
+| `src/features/board-assist/assist-timer.js` | Own-turn scheduling and Web Audio ticks |
+| `src/features/piece-vision/fog-bridge.js`, `src/features/piece-vision/fog-board.js` | Read-only MAIN-world adapter and restricted standard-board snapshot validation |
+| `src/features/piece-vision/fog-visibility.js` | FEN parsing and piece-visibility calculation |
+| `src/features/piece-vision/fog-content.js`, `src/features/piece-vision/fog.css` | Overlay lifecycle, selection outlines and rendering layers |
+| `src/features/arrows/arrow-board.js`, `src/features/arrows/arrow-content.js`, `src/features/arrows/arrow.css`, `src/features/arrows/arrow-popup.js` | Native SVG arrow reading, per-color numbering, passive labels and synced toggle |
+| `src/features/player-privacy/player-content.js`, `src/features/player-privacy/player.css`, `src/features/player-privacy/player-popup.js` | Optional board player identity masking, color labels and synced preference |
 | `site/` | Static support/privacy pages deployed by `.github/workflows/pages.yml` |
 | `scripts/package-extension.py` | Deterministic runtime ZIP, reference/integrity validation, hashes and provenance |
 
@@ -51,7 +56,7 @@ no host opacity or visibility is changed.
 
 Shortcut, player privacy, overlay, arrow numbering and board-helper preferences use separate
 `chrome.storage.sync` keys. Fog, arrow numbering and board-helper controllers/content scripts send storage
-requests to `preferences-worker.js`. Its per-key queues serialize migration and
+requests to `src/background/preferences-worker.js`. Its per-key queues serialize migration and
 explicit saves across tabs and settings surfaces, so a delayed migration cannot
 overwrite a later local save. Failed operations do not block subsequent requests;
 independent keys can proceed concurrently. The worker accepts only messages from

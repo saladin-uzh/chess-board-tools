@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   globalThis.ChessSettingsControllers ||= {};
-  globalThis.ChessSettingsControllers.shortcuts = function (root = document) {
+  globalThis.ChessSettingsControllers.shortcuts = function (root = document, options = {}) {
 
     const {
       CONFIRM_KEYS,
@@ -24,7 +24,7 @@
       statusElement.textContent = message;
       statusElement.className = `status${type ? ` status--${type}` : ""}`;
 
-      if (type === "success") {
+      if (type === "success" && !options.manageSuccessStatus) {
         statusTimer = window.setTimeout(() => {
           statusElement.textContent = "";
           statusElement.className = "status";
