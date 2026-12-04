@@ -13,11 +13,11 @@
     "storage"
   ],
   "background": {
-    "service_worker": "preferences-worker.js"
+    "service_worker": "src/background/preferences-worker.js"
   },
   "action": {
     "default_title": "Chess Board Tools",
-    "default_popup": "popup.html"
+    "default_popup": "src/settings/toolbar/popup.html"
   },
   "content_scripts": [
     {
@@ -29,8 +29,8 @@
         "https://www.chess.com/analysis/game/*"
       ],
       "js": [
-        "settings.js",
-        "content.js"
+        "src/shared/settings.js",
+        "src/content/content.js"
       ],
       "run_at": "document_idle"
     },
@@ -39,7 +39,7 @@
         "https://www.chess.com/*"
       ],
       "js": [
-        "fog-bridge.js"
+        "src/features/piece-vision/fog-bridge.js"
       ],
       "world": "MAIN",
       "run_at": "document_idle"
@@ -49,13 +49,13 @@
         "https://www.chess.com/*"
       ],
       "js": [
-        "settings.js",
-        "fog-visibility.js",
-        "fog-board.js",
-        "fog-content.js"
+        "src/shared/settings.js",
+        "src/features/piece-vision/fog-visibility.js",
+        "src/features/piece-vision/fog-board.js",
+        "src/features/piece-vision/fog-content.js"
       ],
       "css": [
-        "fog.css"
+        "src/features/piece-vision/fog.css"
       ],
       "run_at": "document_idle"
     },
@@ -64,7 +64,7 @@
         "https://www.chess.com/*"
       ],
       "js": [
-        "assist-bridge.js"
+        "src/features/board-assist/assist-bridge.js"
       ],
       "world": "MAIN",
       "run_at": "document_idle"
@@ -74,13 +74,13 @@
         "https://www.chess.com/*"
       ],
       "js": [
-        "settings.js",
-        "assist-board.js",
-        "assist-timer.js",
-        "assist-content.js"
+        "src/shared/settings.js",
+        "src/features/board-assist/assist-board.js",
+        "src/features/board-assist/assist-timer.js",
+        "src/features/board-assist/assist-content.js"
       ],
       "css": [
-        "assist.css"
+        "src/features/board-assist/assist.css"
       ],
       "run_at": "document_idle"
     },
@@ -89,12 +89,12 @@
         "https://www.chess.com/*"
       ],
       "js": [
-        "settings.js",
-        "arrow-board.js",
-        "arrow-content.js"
+        "src/shared/settings.js",
+        "src/features/arrows/arrow-board.js",
+        "src/features/arrows/arrow-content.js"
       ],
       "css": [
-        "arrow.css"
+        "src/features/arrows/arrow.css"
       ],
       "run_at": "document_idle"
     },
@@ -103,10 +103,10 @@
         "https://www.chess.com/*"
       ],
       "js": [
-        "player-content.js"
+        "src/features/player-privacy/player-content.js"
       ],
       "css": [
-        "player.css"
+        "src/features/player-privacy/player.css"
       ],
       "run_at": "document_idle"
     },
@@ -115,15 +115,15 @@
         "https://www.chess.com/*"
       ],
       "js": [
-        "popup.js",
-        "assist-popup.js",
-        "fog-popup.js",
-        "arrow-popup.js",
-        "player-popup.js",
-        "settings-view.js",
-        "settings-layout.js",
-        "floating-settings-geometry.js",
-        "floating-settings.js"
+        "src/settings/popup.js",
+        "src/features/board-assist/assist-popup.js",
+        "src/features/piece-vision/fog-popup.js",
+        "src/features/arrows/arrow-popup.js",
+        "src/features/player-privacy/player-popup.js",
+        "src/settings/settings-view.js",
+        "src/settings/settings-layout.js",
+        "src/settings/floating-settings-geometry.js",
+        "src/settings/floating-settings.js"
       ],
       "run_at": "document_idle"
     }

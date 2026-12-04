@@ -15,7 +15,7 @@ function harness() {
       set: async data => { if (fail) throw Error("save"); writes.push(JSON.parse(JSON.stringify(data))); } },
     onChanged: { addListener: fn => { listener = fn; } },
   } } });
-  run(c, "settings.js"); run(c, "player-popup.js");
+  run(c, "src/shared/settings.js"); run(c, "src/features/player-privacy/player-popup.js");
   c.ChessSettingsControllers.players({ querySelector: s => s === "#hide-player-info" ? toggle : status });
   return { c, toggle, status, writes, load: resolveLoad, reject: rejectLoad,
     emit: (value, area = "sync") => listener({ playerPrivacyPreferences: { newValue: value } }, area),
@@ -62,7 +62,7 @@ function contentHarness() {
     chrome: { storage: { sync: { get: () => new Promise(r => { load = r; }) },
       local: { get: async () => ({}) }, onChanged: { addListener: fn => { listener = fn; } } } },
   });
-  run(c, "settings.js"); run(c, "player-content.js");
+  run(c, "src/shared/settings.js"); run(c, "src/features/player-privacy/player-content.js");
   return { attrs, frames, events, load, observed: () => observed, polling: () => !!interval,
     emit: (value, area = "sync") => listener({ playerPrivacyPreferences: { newValue: value } }, area) };
 }

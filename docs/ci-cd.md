@@ -83,7 +83,7 @@ be uploaded again, but CI never cancels an active submission.
 
 ```sh
 node --test tests/*.test.cjs
-for file in *.js; do node --check "$file" || exit; done
+find src -name '*.js' -print0 | xargs -0 -n 1 node --check
 python3 -m unittest discover -s tests -p 'test_publish_extension.py'
 python3 scripts/package-extension.py
 git diff --check

@@ -6,7 +6,7 @@ const zlib = require("node:zlib");
 const test = require("node:test");
 const read = name => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
 const context = vm.createContext({});
-vm.runInContext(read("floating-settings-geometry.js"), context);
+vm.runInContext(read("src/settings/floating-settings-geometry.js"), context);
 const geometry = (value, viewport = { width: 1000, height: 800 }) =>
   JSON.parse(JSON.stringify(context.ChessFloatingSettingsGeometry.geometry(value, viewport)));
 
@@ -29,7 +29,7 @@ test("floating geometry clamps oversized windows and fits viewports below the us
 
 test("page settings focus is guarded even when a shadow host is the retargeted event target", () => {
   const c = vm.createContext({ document: { activeElement: null } });
-  vm.runInContext(read("settings.js"), c);
+  vm.runInContext(read("src/shared/settings.js"), c);
   const host = { closest: selector => selector.includes("[data-chess-settings-ui]") ? {} : null };
   assert.equal(c.ChessConfirmMoveSettings.hasInputFocus({ target: host }), true);
   assert.equal(c.ChessConfirmMoveSettings.hasInputFocus({ target: {}, composedPath: () => [host] }), true);
@@ -49,7 +49,7 @@ test("toolbar open reports success only after the active page acknowledges it", 
       disabledDuringSend = open.disabled; message = { id, type: value.type }; return response;
     } } },
   });
-  vm.runInContext(read("popup-entry.js"), c);
+  vm.runInContext(read("src/settings/toolbar/popup-entry.js"), c);
   await click();
   assert.deepEqual(message, { id: 7, type: "chess-open-settings" });
   assert.equal(disabledDuringSend, true);
@@ -101,8 +101,8 @@ function pointerPanel() {
         onChanged: { addListener() {} } },
     },
   });
-  vm.runInContext(read("floating-settings-geometry.js"), c);
-  vm.runInContext(read("floating-settings.js"), c);
+  vm.runInContext(read("src/settings/floating-settings-geometry.js"), c);
+  vm.runInContext(read("src/settings/floating-settings.js"), c);
   c.ChessFloatingSettings.open();
   // The panel is the last element appended to the shadow root.
   const styles = () => JSON.parse(JSON.stringify(root.panel.style));

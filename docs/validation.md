@@ -43,7 +43,7 @@ required.
 
 ```sh
 node --test tests/*.test.cjs
-for file in *.js; do node --check "$file" || exit; done
+find src -name '*.js' -print0 | xargs -0 -n 1 node --check
 git diff --check
 python3 scripts/package-extension.py
 ```
@@ -56,8 +56,8 @@ Package validation checks the 35 runtime files, manifest/popup/CSS references,
 ZIP integrity, hashes and provenance. Generated output stays in ignored `build/`.
 
 For a browser DOM regression fixture, serve the repository locally and open
-`tests/confirmation-buttons.html`. Its 16 checks use the real `settings.js` and
-`content.js`; they do not exercise a Chess.com account or installed extension.
+`tests/confirmation-buttons.html`. Its 16 checks use the real `src/shared/settings.js` and
+`src/content/content.js`; they do not exercise a Chess.com account or installed extension.
 
 `tests/fog-layers.html` checks the real fog stylesheet against native highlight
 markup, including annotation ordering, translucent and opaque highlights, promotion, element

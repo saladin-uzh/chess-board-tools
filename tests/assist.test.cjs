@@ -6,13 +6,13 @@ const vm = require('node:vm');
 const source = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const attachPreferencesWorker = require('./preferences-harness.cjs');
 const run = (context, file) => {
-  if (file === 'settings.js' && context.chrome?.storage) attachPreferencesWorker(context.chrome);
+  if (file === 'src/shared/settings.js' && context.chrome?.storage) attachPreferencesWorker(context.chrome);
   return vm.runInContext(source(file), context, { filename: file });
 };
 const plain = value => JSON.parse(JSON.stringify(value));
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const context = vm.createContext({});
-for (const file of ['settings.js', 'assist-board.js', 'assist-timer.js']) run(context, file);
+for (const file of ['src/shared/settings.js', 'src/features/board-assist/assist-board.js', 'src/features/board-assist/assist-timer.js']) run(context, file);
 const snapshot = { session: 1, context: 'bot', fen: '7k/8/8/8/8/8/P7/7K w - - 0 1', side: 'white', turn: 'white', active: true, stable: true, flipped: false, initialSeconds: 1200 };
 
 test('allowed action keys, old values and duplicate migration', () => {
@@ -101,13 +101,13 @@ test('audio waits for gesture, releases nodes and tolerates blocked or missing a
     createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
     async close() { events.push('close'); }
   }
-  const c = vm.createContext({ AudioContext: Audio }); run(c, 'assist-timer.js');
+  const c = vm.createContext({ AudioContext: Audio }); run(c, 'src/features/board-assist/assist-timer.js');
   const audio = c.ChessAssistTimer.createAudio(); audio.tick(); assert.equal(events.length, 0);
   audio.unlock(); await flush(); audio.tick(); assert.deepEqual(events, ['start', 'disconnect']);
   audio.close(); await flush(); assert.equal(events.at(-1), 'close');
-  const blocked = vm.createContext({ AudioContext: class { constructor() { throw Error('Blocked'); } } }); run(blocked, 'assist-timer.js');
+  const blocked = vm.createContext({ AudioContext: class { constructor() { throw Error('Blocked'); } } }); run(blocked, 'src/features/board-assist/assist-timer.js');
   const failed = blocked.ChessAssistTimer.createAudio(); failed.unlock(); failed.unlock(); failed.tick();
-  const rejected = vm.createContext({ AudioContext: class { constructor() { this.state = 'suspended'; } resume() { resumes++; return Promise.reject(Error('Denied')); } } }); run(rejected, 'assist-timer.js');
+  const rejected = vm.createContext({ AudioContext: class { constructor() { this.state = 'suspended'; } resume() { resumes++; return Promise.reject(Error('Denied')); } } }); run(rejected, 'src/features/board-assist/assist-timer.js');
   const denied = rejected.ChessAssistTimer.createAudio(); denied.unlock(); await flush(); denied.unlock(); denied.tick();
   assert.equal(resumes, 2);
 });
@@ -155,13 +155,13 @@ function harness({ realTimer = false, AudioContext = null, realAudio = false, re
     ChessBoardAssist: { cancelSelection: (...args) => selectionAction(...args), cancelPremoves: (b, state) => { if (!state?.active || !state?.stable || !state?.premoveCount) return false; cancelledBoards.push(b); return true; }, read: b => b.id === 'secondary' ? null : current, readCoordinates: () => current, clickSquare: (b, square) => { clickedBoards.push(b); clicks.push(square); return true; }, clickPromotion: p => { clicks.push(p.piece); return true; } },
     ChessAssistTimer: { createTurnTimer: () => ({ reset() { timerResets.push(true); }, update(...args) { timerCalls.push(args); return false; } }), createAudio: () => ({ unlock() { unlocks.push(now); }, close() {}, stop() {}, tick() { ticks.push(now); } }) },
   });
-  run(c, 'settings.js');
+  run(c, 'src/shared/settings.js');
   if (realTimer) {
     const createAudio = c.ChessAssistTimer.createAudio;
-    run(c, 'assist-timer.js');
+    run(c, 'src/features/board-assist/assist-timer.js');
     if (!realAudio) c.ChessAssistTimer = { ...c.ChessAssistTimer, createAudio };
   }
-  run(c, 'assist-content.js');
+  run(c, 'src/features/board-assist/assist-content.js');
   function dispatch(type, event = {}) { event.type = type; for (const fn of listeners[type] || []) fn(event); }
   return { document, get board() { return board; }, selectionAction(value) { selectionAction = value; }, clickedBoards, cancelledBoards, cancelPremoves: () => c.ChessAssistInput.cancelPremoves(), boards(value) { candidates = value; }, clicks, ticks, unlocks, navigator: c.navigator, timerCalls, timerResets, listeners, docListeners,
     clock(color, layout = primaryLayout) { const clock = new Element(); if (color) clock.classList.add(`clock-${color}`); clock.layout = layout; clocks.push(clock); return clock; },
@@ -297,7 +297,7 @@ test('audio plays two distinct scheduled tones in 200 ms, applies volume and ski
     }
     createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime(value) { peaks.push(value); }, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
   }
-  const c = vm.createContext({ AudioContext: Audio }); run(c, 'assist-timer.js');
+  const c = vm.createContext({ AudioContext: Audio }); run(c, 'src/features/board-assist/assist-timer.js');
   const audio = c.ChessAssistTimer.createAudio(); audio.unlock();
   audio.tick(); audio.tick(100); audio.tick(0); audio.tick(-1); audio.tick(NaN);
   assert.deepEqual(peaks, [0.1, 0.1, 0.2, 0.2]); assert.equal(nodes, 2);
@@ -311,7 +311,7 @@ test('premove cancellation dispatches native right pointer events only for owned
   const events = [];
   const c = vm.createContext({ document: { dispatchEvent: e => events.push(e) },
     PointerEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } } });
-  run(c, 'assist-board.js');
+  run(c, 'src/features/board-assist/assist-board.js');
   const board = { isConnected: true, getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 800 }),
     dispatchEvent: e => events.push(e) };
   const queued = { ...snapshot, context: 'human', turn: 'black', premoveCount: 3 };
@@ -328,7 +328,7 @@ test('selection cancellation clicks only an unambiguous selection on an active o
   const events = [];
   const c = vm.createContext({ document: { dispatchEvent: e => events.push(e) },
     PointerEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } } });
-  run(c, 'assist-board.js');
+  run(c, 'src/features/board-assist/assist-board.js');
   let highlights = [{ getAttribute: () => 'highlight growing-circle square-25' }];
   const board = { isConnected: true, querySelectorAll: () => highlights,
     getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 800 }), dispatchEvent: e => events.push(e) };
@@ -353,7 +353,7 @@ test('bridge reads clock milliseconds and premove count without mutating game st
   const c = vm.createContext({ HTMLElement: Element, location: { pathname: '/play/online' },
     document: { addEventListener: (type, fn) => { if (type === 'chess-assist-request') listener = fn; } },
     CustomEvent: class { constructor(type, options) { Object.assign(this, options); } } });
-  run(c, 'assist-bridge.js'); run(c, 'assist-board.js'); const board = new Element();
+  run(c, 'src/features/board-assist/assist-bridge.js'); run(c, 'src/features/board-assist/assist-board.js'); const board = new Element();
   listener({ type: 'chess-assist-request', target: board });
   let result = c.ChessBoardAssist.validate(raw, board, '/play/online');
   assert.equal(result.initialSeconds, 300); assert.equal(result.incrementSeconds, 2); assert.equal(result.premoveCount, 2);
@@ -381,7 +381,7 @@ function popupHarness() {
     local: { get: async () => ({}) }, sync: { get: () => load.promise, set: async value => { await save.promise; writes.push(plain(value)); } },
     onChanged: { addListener: fn => changed.add(fn), removeListener: fn => changed.delete(fn) },
   } } });
-  run(c, 'settings.js'); run(c, 'assist-popup.js'); c.ChessSettingsControllers.assist(c.document);
+  run(c, 'src/shared/settings.js'); run(c, 'src/features/board-assist/assist-popup.js'); c.ChessSettingsControllers.assist(c.document);
   return { load, save, writes, keyboard: elements['#keyboard-enabled'], ticking: elements['#ticking-enabled'], status: elements['#assist-save-status'], keyboardStatus: elements['#keyboard-save-status'], frequency: elements['#tick-frequency'], volume: elements['#tick-volume'], volumeValue: elements['#tick-volume-value'],
     change: (value, area = 'sync') => { for (const fn of [...changed]) fn({ boardAssistPreferences: { newValue: value } }, area); } };
 }
@@ -433,7 +433,7 @@ test('bridge snapshots are read-only, identify game replacement and reject unsup
     document: { addEventListener: (type, fn) => { listener = fn; } },
     CustomEvent: class { constructor(type, options) { Object.assign(this, options); } },
   });
-  run(c, 'assist-bridge.js'); const board = new Element(); listener({ target: board });
+  run(c, 'src/features/board-assist/assist-bridge.js'); const board = new Element(); listener({ target: board });
   assert.equal(result.context, 'human'); assert.equal(result.side, 'black'); assert.equal(result.active, true);
   const first = result.session; listener({ target: board }); assert.equal(result.session, first);
   game = { ...game }; listener({ target: board }); assert.notEqual(result.session, first);
@@ -458,7 +458,7 @@ test('bridge and adapter recognize direct human game URLs and keep live-state gu
     document: { addEventListener: (type, fn) => { listener = fn; } },
     CustomEvent: class { constructor(type, options) { Object.assign(this, options); } },
   });
-  run(c, 'assist-bridge.js'); run(c, 'assist-board.js');
+  run(c, 'src/features/board-assist/assist-bridge.js'); run(c, 'src/features/board-assist/assist-board.js');
   const board = new Element();
   const read = () => { listener({ target: board }); return c.ChessBoardAssist.validate(result, board, location.pathname); };
   for (const route of ['/game/123', '/game/123/', '/game/live/123', '/game/daily/123']) {
@@ -496,7 +496,7 @@ test('human keyboard actions require a stable snapshot regardless of active stat
 test('coordinate and promotion actions use host pointer events without calling game.move', () => {
   const events = [], docEvents = [];
   const c = vm.createContext({ document: { dispatchEvent: e => docEvents.push(e) }, PointerEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } } });
-  run(c, 'assist-board.js');
+  run(c, 'src/features/board-assist/assist-board.js');
   const element = { isConnected: true, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }), dispatchEvent: e => events.push(e) };
   assert.equal(c.ChessBoardAssist.clickSquare(element, 'b2', snapshot), true);
   assert.equal(events[0].type, 'pointerdown'); assert.equal(events[0].clientX, 150); assert.equal(events[0].clientY, 650);
@@ -695,7 +695,7 @@ test('stale audio resume resolve and reject cannot affect a reopened context', a
       createOscillator() { return { frequency: { setValueAtTime() {} }, connect() {}, disconnect() {}, start() { ticks.push(true); }, stop() { this.onended?.(); } }; }
       createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
     }
-    const c = vm.createContext({ AudioContext: Audio }); run(c, 'assist-timer.js');
+    const c = vm.createContext({ AudioContext: Audio }); run(c, 'src/features/board-assist/assist-timer.js');
     const audio = c.ChessAssistTimer.createAudio(); audio.unlock();
     const old = instances[0]; audio.close(); audio.unlock();
     assert.equal(instances.length, 2);
@@ -720,7 +720,7 @@ test('turn audio stops the remaining cue and releases nodes when cancelled', () 
         connect() {}, disconnect() { events.push('gain disconnect'); } };
     }
   }
-  const c = vm.createContext({ AudioContext: Audio }); run(c, 'assist-timer.js');
+  const c = vm.createContext({ AudioContext: Audio }); run(c, 'src/features/board-assist/assist-timer.js');
   const audio = c.ChessAssistTimer.createAudio();
   audio.unlock(); audio.tick(); audio.stop(); audio.stop();
   assert.deepEqual(events, [['stop', 1.2], ['stop', undefined], 'oscillator disconnect', 'gain disconnect']);
@@ -833,7 +833,7 @@ test('assist bridge gates observing review on a completed standard game', () => 
   const c = vm.createContext({ HTMLElement: Element, location: { pathname: '/game/live/123' },
     document: { addEventListener: (type, fn) => { handler = fn; } },
     CustomEvent: class { constructor(type, options) { Object.assign(this, options); } } });
-  run(c, 'assist-bridge.js'); handler({ target: board });
+  run(c, 'src/features/board-assist/assist-bridge.js'); handler({ target: board });
   assert.equal(response.context, 'review'); assert.equal(response.active, false); assert.equal(response.result, '1-0');
   result = '*'; handler({ target: board }); assert.equal(response, null);
   result = '1-0'; variant = 'chess960'; handler({ target: board }); assert.equal(response, null);
@@ -856,7 +856,7 @@ test('daily in-page analysis uses keyboard input without own-turn ticks', async 
   const c = vm.createContext({ HTMLElement: Element, location,
     document: { addEventListener: (type, fn) => { handler = fn; } },
     CustomEvent: class { constructor(type, options) { Object.assign(this, options); } } });
-  run(c, 'assist-bridge.js'); run(c, 'assist-board.js');
+  run(c, 'src/features/board-assist/assist-bridge.js'); run(c, 'src/features/board-assist/assist-board.js');
   const read = () => { handler({ target: board }); return c.ChessBoardAssist.validate(raw, board, location.pathname); };
   const analysis = read();
   assert.equal(analysis?.context, 'analysis'); assert.equal(analysis.active, false);
@@ -893,7 +893,7 @@ test('completed direct-game analysis and review allow keyboard input but never t
   const c = vm.createContext({ HTMLElement: Element, location,
     document: { addEventListener: (type, fn) => { handler = fn; } },
     CustomEvent: class { constructor(type, options) { Object.assign(this, options); } } });
-  run(c, 'assist-bridge.js'); run(c, 'assist-board.js');
+  run(c, 'src/features/board-assist/assist-bridge.js'); run(c, 'src/features/board-assist/assist-board.js');
   const read = () => { handler({ target: board }); return c.ChessBoardAssist.validate(raw, board, location.pathname); };
   const app = harness({ realTimer: true }); await flush();
   app.change({ keyboard: true, ticking: true }); app.state(read()); app.key('b');
@@ -954,7 +954,7 @@ test('coordinate input works across routes, modes and variants without enabling 
   const c = vm.createContext({ HTMLElement: Element, location,
     document: { addEventListener: (type, fn) => { handlers[type] = fn; } },
     CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } } });
-  run(c, 'assist-bridge.js'); run(c, 'assist-board.js');
+  run(c, 'src/features/board-assist/assist-bridge.js'); run(c, 'src/features/board-assist/assist-board.js');
   const app = harness({ realTimer: true }); await flush(); app.change({ keyboard: true, ticking: true });
   for (const route of ['/game/186049589091', '/live/game/123', '/analysis/classroom', '/puzzles/rush', '/puzzles/battle', '/puzzles/rated', '/daily', '/puzzles/learning', '/variants', '/']) {
     location.pathname = route;
@@ -983,10 +983,10 @@ test('coordinate input works across routes, modes and variants without enabling 
 
 test('coordinate and fog scripts load before SPA navigation on Chess.com', () => {
   const manifest = JSON.parse(source('manifest.json'));
-  for (const file of ['assist-bridge.js', 'assist-content.js']) {
+  for (const file of ['src/features/board-assist/assist-bridge.js', 'src/features/board-assist/assist-content.js']) {
     assert.deepEqual(manifest.content_scripts.find(entry => entry.js.includes(file)).matches, ['https://www.chess.com/*']);
   }
-  assert.deepEqual(manifest.content_scripts.find(entry => entry.js.includes('fog-bridge.js')).matches, ['https://www.chess.com/*']);
+  assert.deepEqual(manifest.content_scripts.find(entry => entry.js.includes('src/features/piece-vision/fog-bridge.js')).matches, ['https://www.chess.com/*']);
 });
 
 test('coordinate control skips hidden boards and follows the interacted or focused board', async () => {
@@ -1083,8 +1083,10 @@ test('bot bridges and adapters support named bot routes while retaining board an
     const c = vm.createContext({ HTMLElement: Element, location,
       document: { addEventListener: (type, fn) => { listener = fn; } },
       CustomEvent: class { constructor(type, options) { Object.assign(this, options); } } });
-    if (prefix === 'fog') run(c, 'fog-visibility.js');
-    run(c, prefix + '-bridge.js'); run(c, prefix + '-board.js');
+    if (prefix === 'fog') run(c, 'src/features/piece-vision/fog-visibility.js');
+    const feature = prefix === 'fog' ? 'piece-vision' : 'board-assist';
+    run(c, `src/features/${feature}/${prefix}-bridge.js`);
+    run(c, `src/features/${feature}/${prefix}-board.js`);
     const validate = () => prefix === 'fog'
       ? c.ChessFogBoard.validateSnapshot(raw, board, location.pathname, 'auto')
       : c.ChessBoardAssist.validate(raw, board, location.pathname);
@@ -1100,7 +1102,7 @@ test('bot bridges and adapters support named bot routes while retaining board an
     }
   }
   const manifest = JSON.parse(source('manifest.json'));
-  for (const entry of manifest.content_scripts.filter(entry => entry.js.includes('fog-bridge.js') || entry.js.includes('fog-content.js'))) {
+  for (const entry of manifest.content_scripts.filter(entry => entry.js.includes('src/features/piece-vision/fog-bridge.js') || entry.js.includes('src/features/piece-vision/fog-content.js'))) {
     assert.deepEqual(entry.matches, ['https://www.chess.com/*']);
   }
 });
@@ -1124,8 +1126,10 @@ test('completed Game Review routes support read-only board snapshots without ena
     const c = vm.createContext({ HTMLElement: Element, location,
       document: { addEventListener: (type, fn) => { listener = fn; } },
       CustomEvent: class { constructor(type, options) { Object.assign(this, options); } } });
-    if (prefix === 'fog') run(c, 'fog-visibility.js');
-    run(c, prefix + '-bridge.js'); run(c, prefix + '-board.js');
+    if (prefix === 'fog') run(c, 'src/features/piece-vision/fog-visibility.js');
+    const feature = prefix === 'fog' ? 'piece-vision' : 'board-assist';
+    run(c, `src/features/${feature}/${prefix}-bridge.js`);
+    run(c, `src/features/${feature}/${prefix}-board.js`);
     for (const kind of ['computer', 'live', 'daily']) {
       location.pathname = '/analysis/game/' + kind + '/2328646154/review';
       listener({ target: board });
