@@ -16,7 +16,7 @@ COMMIT = 'a' * 40
 TAG_OBJECT = 'b' * 40
 
 FAKE_GH = '''#!/usr/bin/env python3
-import hashlib, json, pathlib, sys
+import hashlib, json, os, pathlib, sys
 
 path = pathlib.Path('remote.json')
 state = json.loads(path.read_text())
@@ -39,6 +39,8 @@ elif args[1] == 'upload':
         file = pathlib.Path(name)
         state['assets'].append({'name': file.name, 'state': 'uploaded',
                                 'digest': 'sha256:' + hashlib.sha256(file.read_bytes()).hexdigest()})
+    if os.environ.get('ADD_UNEXPECTED_ASSET'):
+        state['assets'].append({'name': 'old-extra.zip', 'state': 'uploaded', 'digest': 'sha256:extra'})
 elif args[1] == 'edit':
     release['draft'] = False
 else:
@@ -109,6 +111,26 @@ class GitHubReleaseTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Release asset differs', result.stderr)
         self.assertEqual(json.loads(self.state.read_text())['writes'], [])
+
+    def test_unexpected_asset_prevents_publication(self):
+        self.write_state(release={'id': 1, 'tag_name': TAG, 'draft': True}, assets=[
+            {'name': 'old-extra.zip', 'state': 'uploaded', 'digest': 'sha256:extra'},
+        ])
+        result = self.run_job()
+        state = json.loads(self.state.read_text())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Unexpected release asset', result.stderr)
+        self.assertTrue(state['release']['draft'])
+        self.assertEqual(state['writes'], [])
+
+    def test_unexpected_asset_added_during_upload_keeps_release_draft(self):
+        self.env['ADD_UNEXPECTED_ASSET'] = '1'
+        result = self.run_job()
+        state = json.loads(self.state.read_text())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Unexpected release asset', result.stderr)
+        self.assertTrue(state['release']['draft'])
+        self.assertEqual(state['writes'], ['create', 'upload'])
 
     def test_changed_tag_prevents_any_release_mutation(self):
         self.env['RELEASE_TAG_OBJECT'] = 'c' * 40

@@ -59,13 +59,15 @@ GitHub Actions secrets and repeat the read-only check. [Google OAuth documentati
    maintainers. Key changes are reviewed through `prod` before use.
 3. The release workflow verifies the tag, manifest version and `prod` commit,
    then creates a ZIP, checksum and signed-tag provenance. Both jobs download
-   the same artifact. GitHub publishes the release and assets once their
-   recorded digests match. A matching published release makes a retry a no-op.
+   the same artifact. GitHub publishes only when the release has exactly the
+   expected assets and their recorded digests match. A matching published
+   release makes a retry a no-op.
 4. The Store job verifies the artifact and reads Store status before upload.
    It skips versions that are already submitted or published. An upload already
    in progress, a newer version, or another active submission stops the job.
-   It waits for upload success before requesting review and automatic publication
-   after approval. Warnings block submission. Check the Developer Dashboard for
+   After upload succeeds, it rechecks the remote tag and `prod` before
+   requesting review and automatic publication after approval. Warnings block
+   submission. Check the Developer Dashboard for
    the review or public availability status.
 
 The repository stores the English listing in

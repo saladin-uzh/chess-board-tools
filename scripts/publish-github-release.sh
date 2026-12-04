@@ -33,6 +33,12 @@ asset_list() {
 check_assets() {
   local existing file name digest match
   existing=$(asset_list)
+  if ! jq -e --args '$ARGS.positional as $expected |
+      all(.[]; .name as $name | ($expected | index($name)) != null)' "${assets[@]##*/}" \
+      <<< "$existing" >/dev/null; then
+    printf 'Unexpected release asset; check the GitHub Release attachments.\n' >&2
+    return 1
+  fi
   missing=()
   for file in "${assets[@]}"; do
     name=${file##*/}
@@ -60,8 +66,8 @@ fi
 if (( ${#missing[@]} )); then
   gh release upload "$tag" "${missing[@]}" --repo "$repo"
 fi
+bash scripts/verify-release.sh --remote
 check_assets
 (( ${#missing[@]} == 0 ))
-bash scripts/verify-release.sh --remote
 gh release edit "$tag" --repo "$repo" --verify-tag --draft=false --latest
 gh api "repos/$repo/releases/$release_id" --jq '.html_url' >> "${GITHUB_STEP_SUMMARY:?}"

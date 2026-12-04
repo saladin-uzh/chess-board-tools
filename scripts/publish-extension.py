@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -216,6 +217,13 @@ def main(directory='build', *, check_only=False, verify_only=False):
         raise SubmissionError('Upload failed or did not complete within five minutes')
     if upload.get('crxVersion') and upload['crxVersion'] != candidate:
         raise SubmissionError('Uploaded version mismatch')
+    verifier = Path(__file__).resolve().with_name('verify-release.sh')
+    try:
+        subprocess.run(['bash', str(verifier), '--remote'], cwd=verifier.parent.parent,
+                       check=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        raise SubmissionError('Could not verify release tag and prod after upload. '
+                              'Check Developer Dashboard before retrying.') from None
     result = request(endpoint + ':publish', json.dumps({
         'publishType': 'DEFAULT_PUBLISH', 'skipReview': False, 'blockOnWarnings': True,
     }).encode(), {**headers, 'Content-Type': 'application/json'}, operation='publish')

@@ -4,6 +4,7 @@ import importlib.util
 import io
 import hashlib
 import json
+import subprocess
 import tempfile
 import zipfile
 import os
@@ -32,6 +33,9 @@ class SubmissionTests(unittest.TestCase):
         })
         self.env.start()
         self.addCleanup(self.env.stop)
+        verify_refs = patch('subprocess.run')
+        self.verify_refs = verify_refs.start()
+        self.addCleanup(verify_refs.stop)
 
     def test_missing_configuration_does_not_access_api(self):
         with patch.dict(os.environ, {'CWS_REFRESH_TOKEN': ''}), patch.object(P, 'request') as api:
@@ -101,6 +105,22 @@ class SubmissionTests(unittest.TestCase):
             {'lastAsyncUploadState': 'SUCCEEDED'}, {'state': 'PENDING_REVIEW'}])
         self.assertTrue(calls[3].args[0].endswith(':fetchStatus'))
         self.assertTrue(calls[5].args[0].endswith(':publish'))
+
+    def test_changed_release_refs_after_upload_prevent_publish(self):
+        def verify_after_poll(*args, **kwargs):
+            self.assertEqual([call.kwargs['operation'] for call in api.call_args_list],
+                             ['oauth_refresh', 'fetch_status', 'upload', 'poll_upload'])
+            raise subprocess.CalledProcessError(1, args[0])
+
+        self.verify_refs.side_effect = verify_after_poll
+        with patch.object(P, 'artifact', return_value=(b'zip', '1.2.1')), \
+                patch.object(P, 'request', side_effect=[{'access_token': 'test'}, {},
+                    {'uploadState': 'IN_PROGRESS'}, {'lastAsyncUploadState': 'SUCCEEDED'},
+                    {'state': 'PENDING_REVIEW'}]) as api, patch.object(P.time, 'sleep'):
+            with self.assertRaisesRegex(P.SubmissionError, 'release tag and prod'):
+                P.main()
+            self.verify_refs.assert_called_once()
+            self.assertEqual(api.call_count, 4)
 
     def test_failed_upload_never_publishes(self):
         with patch.object(P, 'artifact', return_value=(b'zip', '1.2.1')), \

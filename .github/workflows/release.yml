@@ -43,6 +43,7 @@ jobs:
       - name: Submit verified ZIP
         env:
           RELEASE_COMMIT: ${{ needs.build.outputs.release_commit }}
+          RELEASE_TAG_OBJECT: ${{ needs.build.outputs.release_tag_object }}
           CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
