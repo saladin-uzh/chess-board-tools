@@ -21,11 +21,11 @@ function setup({ local = {}, sync = {}, failRead = false, failWrite = false, bef
   } };
   const send = attachPreferencesWorker(chrome);
   const context = vm.createContext({ chrome });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../settings.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/shared/settings.js'), 'utf8'), context);
   return { settings: context.ChessConfirmMoveSettings, writes, removed, local, sync, listeners, send,
     client() {
       const client = vm.createContext({ chrome: { runtime: { sendMessage: send } } });
-      vm.runInContext(fs.readFileSync(path.join(__dirname, '../settings.js'), 'utf8'), client);
+      vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/shared/settings.js'), 'utf8'), client);
       return client.ChessConfirmMoveSettings;
     },
     emit(key, value) {

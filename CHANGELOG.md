@@ -5,6 +5,7 @@
 ## 1.2.4
 
 - Match the floating settings panel more closely to Chess.com, with clearer keyboard focus and aligned section dividers.
+- Keep the settings button clear of the Chess.com sidebar and open the panel above it by default. Show color-coded feedback beside the affected setting, and dismiss save confirmations with a smooth transition.
 - Add a two-tone turn cue and a brief highlight on your clock. The visual cue works with audio muted and uses a static highlight when reduced motion is enabled.
 - Extend player privacy to the current Tournament Games pairing and the Moves tab’s match summary, including projected rating changes. Clocks, scores and time control stay visible.
 

@@ -9,9 +9,9 @@ module.exports = function attachPreferencesWorker(chrome) {
     chrome: { storage: chrome.storage, runtime: {
       id: 'test-extension', onMessage: { addListener: listener => { receive = listener; } },
     } },
-    importScripts: file => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context),
+    importScripts: file => vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/background', file), 'utf8'), context),
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../preferences-worker.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/background/preferences-worker.js'), 'utf8'), context);
   const send = (message, sender = { id: 'test-extension' }) => new Promise(resolve => {
     if (!receive(message, sender, resolve)) resolve(undefined);
   });

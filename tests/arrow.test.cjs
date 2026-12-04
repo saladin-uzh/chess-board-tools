@@ -6,7 +6,7 @@ const test = require("node:test");
 const attachPreferencesWorker = require("./preferences-harness.cjs");
 
 const context = vm.createContext({ getComputedStyle: shape => shape.style });
-for (const file of ["settings.js", "arrow-board.js"]) {
+for (const file of ["src/shared/settings.js", "src/features/arrows/arrow-board.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context);
 }
 
@@ -107,7 +107,7 @@ test("arrow observer ignores fog and number overlays but responds to native chan
     ChessArrowBoard: { read: () => [] },
   });
   attachPreferencesWorker(ctx.chrome);
-  for (const file of ["settings.js", "arrow-content.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), ctx);
+  for (const file of ["src/shared/settings.js", "src/features/arrows/arrow-content.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), ctx);
   await new Promise(resolve => setImmediate(resolve));
   const frame = [...frames.values()][0]; frames.clear(); frame();
   const observer = observers[1];

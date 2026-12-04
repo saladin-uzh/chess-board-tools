@@ -1,6 +1,6 @@
 "use strict";
 
-importScripts("settings.js");
+importScripts("../shared/settings.js");
 
 const { FOG_STORAGE_KEY, ASSIST_STORAGE_KEY, ARROW_STORAGE_KEY,
   normalizeFog, normalizeAssist, normalizeArrows } = globalThis.ChessConfirmMoveSettings;

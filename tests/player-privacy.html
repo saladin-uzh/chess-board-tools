@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Player privacy regression checks</title>
-<link rel="stylesheet" href="../player.css">
+<link rel="stylesheet" href="../src/features/player-privacy/player.css">
 <style>body {font:16px system-ui;background:#302e2b;color:#eee;padding:24px} .player-component {display:flex;gap:24px;margin:16px} .player-tagline {min-width:160px} .pass {color:#a4e687}</style>
 <h1>Player privacy regression checks</h1><ol id="results"></ol>
 <div id="toolbar"></div><div id="second"></div>
@@ -29,7 +29,7 @@ window.chrome = {storage:{local:{get:async()=>({}), remove:async()=>{}},sync:{ge
 }},onChanged:{addListener:fn=>listeners.push(fn)}}};
 window.ChessBoardAssist = {readCoordinates:()=>({flipped})};
 </script>
-<script src="../settings.js"></script><script src="../player-popup.js"></script><script src="../player-content.js"></script>
+<script src="../src/shared/settings.js"></script><script src="../src/features/player-privacy/player-popup.js"></script><script src="../src/features/player-privacy/player-content.js"></script>
 <script>
 function gameItem(white, black, classes) {
  const item=document.createElement('div');

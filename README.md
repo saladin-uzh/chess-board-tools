@@ -76,7 +76,7 @@ shows a short description of the extension and lets you change the confirmation
 and cancellation keys. Changes are saved automatically and are applied to open
 Chess.com tabs without reloading the page.
 
-On Chess.com, select the **Chess Board Tools** button at the bottom right, or
+On Chess.com, select the **Chess Board Tools** button beside the left navigation, or
 **Open floating settings** in the toolbar popup, to open the same settings in a
 floating panel. The independent extension panel follows the page's theme.
 Drag its title or resize its lower-right corner; focused title/resize buttons
