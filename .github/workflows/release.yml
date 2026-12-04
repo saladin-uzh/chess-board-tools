@@ -1,0 +1,75 @@
+name: Extension release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: "!github.event.deleted && !github.event.forced"
+    uses: ./.github/workflows/extension.yml
+    with:
+      signed_release: true
+
+  submit_cws:
+    name: Submit to Chrome Web Store
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: chrome-web-store-submission
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.release_commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: extension-${{ needs.build.outputs.release_commit }}
+          path: build
+      - name: Verify tag and prod refs
+        env:
+          RELEASE_COMMIT: ${{ needs.build.outputs.release_commit }}
+          RELEASE_TAG_OBJECT: ${{ needs.build.outputs.release_tag_object }}
+        run: bash scripts/verify-release.sh --remote
+      - name: Submit verified ZIP
+        env:
+          RELEASE_COMMIT: ${{ needs.build.outputs.release_commit }}
+          RELEASE_TAG_OBJECT: ${{ needs.build.outputs.release_tag_object }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+        run: python3 scripts/publish-extension.py build
+
+  publish_github:
+    name: Publish GitHub Release
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.release_commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: extension-${{ needs.build.outputs.release_commit }}
+          path: build
+      - name: Publish verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ needs.build.outputs.release_commit }}
+          RELEASE_TAG_OBJECT: ${{ needs.build.outputs.release_tag_object }}
+        run: bash scripts/publish-github-release.sh

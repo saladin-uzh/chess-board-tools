@@ -1,6 +1,6 @@
 # Chess Board Tools
 
-[![Extension build and submission](https://github.com/saladin-uzh/chess-board-tools/actions/workflows/extension.yml/badge.svg?branch=prod)](https://github.com/saladin-uzh/chess-board-tools/actions/workflows/extension.yml)
+[![Extension build](https://github.com/saladin-uzh/chess-board-tools/actions/workflows/extension.yml/badge.svg?branch=prod)](https://github.com/saladin-uzh/chess-board-tools/actions/workflows/extension.yml)
 [![Support and privacy pages](https://github.com/saladin-uzh/chess-board-tools/actions/workflows/pages.yml/badge.svg?branch=prod)](https://github.com/saladin-uzh/chess-board-tools/actions/workflows/pages.yml)
 
 [Українська версія](README.uk.md)

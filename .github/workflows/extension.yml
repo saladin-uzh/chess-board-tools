@@ -1,9 +1,19 @@
-name: Extension build and submission
+name: Extension build
 
 on:
   push:
     branches: [prod]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      signed_release:
+        type: boolean
+        default: false
+    outputs:
+      release_commit:
+        value: ${{ jobs.build.outputs.release_commit }}
+      release_tag_object:
+        value: ${{ jobs.build.outputs.release_tag_object }}
 
 permissions:
   contents: read
@@ -12,8 +22,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      release_commit: ${{ steps.release.outputs.release_commit }}
+      release_tag_object: ${{ steps.release.outputs.release_tag_object }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: ${{ inputs.signed_release && '0' || '1' }}
+          persist-credentials: false
+      - name: Verify signed tag and package release
+        if: inputs.signed_release
+        id: release
+        run: bash scripts/verify-release.sh
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: '24'
@@ -21,41 +41,17 @@ jobs:
         run: node --test tests/*.test.cjs
       - name: Check JavaScript syntax
         run: find src -name '*.js' -print0 | xargs -0 -n 1 node --check
-      - name: Test submission logic
-        run: python3 -m unittest discover -s tests -p 'test_publish_extension.py'
-      - name: Package extension
+      - name: Test release logic
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Package development build
+        if: "!inputs.signed_release"
         run: python3 scripts/package-extension.py
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: extension-${{ github.sha }}
+          name: extension-${{ steps.release.outputs.release_commit || github.sha }}
           path: |
             build/*.zip
             build/*.zip.sha256
             build/*.zip.provenance.json
           if-no-files-found: error
           retention-days: 30
-      - name: Report build
-        run: echo "Built extension ZIP from $GITHUB_SHA. Download the extension artifact from this run." >> "$GITHUB_STEP_SUMMARY"
-
-  submit:
-    concurrency:
-      group: chrome-web-store-submission
-      cancel-in-progress: false
-    needs: build
-    if: github.ref == 'refs/heads/prod'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: extension-${{ github.sha }}
-          path: build
-      - name: Submit to Chrome Web Store
-        env:
-          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
-          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
-        run: python3 scripts/publish-extension.py build
