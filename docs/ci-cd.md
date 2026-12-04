@@ -1,14 +1,16 @@
-# Production builds and Chrome Web Store submission
+# Production builds and extension releases
 
-`dev` is the default development branch; `prod` is the production branch.
-Every push to `prod` runs `.github/workflows/extension.yml`: Node tests,
-JavaScript syntax checks, offline submission tests and deterministic packaging.
-A successful build retains the ZIP, SHA-256 and provenance for 30 days in the
-`extension-<commit SHA>` Actions artifact. The store job downloads that exact
-artifact and checks its hashes and source commit before upload.
+`dev` is the development branch and `prod` is the production branch. A push to
+`prod` runs the **Extension build** workflow. It runs Node tests, checks syntax,
+runs offline release tests, and packages a candidate ZIP with its checksum and
+provenance. The artifact is retained for 30 days as `extension-<commit SHA>`.
+The README build badge reports these checks.
 
-The existing Pages workflow also deploys from `prod`. Its path filters limit
-automatic deployment to support/privacy site and Pages workflow changes.
+A push of a new signed release tag starts **Extension release**. Its GitHub
+Release and Chrome Web Store jobs run independently after one verified build.
+Check those two jobs for their individual results.
+
+The Pages workflow deploys from `prod` when the support or privacy site changes.
 
 ## One-time Chrome Web Store setup
 
@@ -25,66 +27,66 @@ automatic deployment to support/privacy site and Pages workflow changes.
    `CWS_EXTENSION_ID` (the existing store item ID, currently
    `cjcnnbgmhglibikfjocccmgfcpopclie`). Verify ownership before configuring them.
 
-Until all five values exist, submission is explicitly skipped and the build
-artifact remains available. An API authentication or submission error after
-configuration fails the submission job, without discarding the build artifact.
-Builds run independently; submission jobs share a concurrency group and do not
-cancel an active submission. GitHub retains at most one pending job in that
-group, so a newer run can replace an older pending submission; its build
-artifact remains available.
+Missing or invalid configuration fails the Store job with the variable name
+or operation to check. The GitHub Release job can finish independently. Store
+credentials are available to the submit and diagnostic steps. Keep changes to
+workflows that can access those credentials under maintainer review.
 
-Only a run on `refs/heads/prod` passes the submission job's branch guard;
-credentials are supplied only to its submission step. Repository administrators
-must treat workflow edits as privileged because repository secrets are available
-to authorized workflows.
+## Diagnose Chrome Web Store access
+
+In **Actions → Chrome Web Store diagnostics → Run workflow**, select the
+`prod` branch. This mode exchanges
+the configured refresh token and calls `fetchStatus`. It makes no upload or
+publish request. The step summary records the failing operation, HTTP status,
+and a recognized machine error code when available.
+
+If Google returns `oauth_refresh failed (HTTP 400, invalid_grant)`, verify the
+Google Cloud project's OAuth publishing status and use the publisher account
+and the same OAuth client with the Chrome Web Store scope to authorize a new
+offline refresh token. External OAuth apps in Testing can issue refresh tokens
+that expire after seven days. Enter any replacement credentials directly in
+GitHub Actions secrets and repeat the read-only check. [Google OAuth documentation](https://developers.google.com/identity/protocols/oauth2)
 
 ## Release and retry
 
-Prepare releases on a release branch and open a pull request into `dev`.
-After that pull request is reviewed and merged, open a separate pull request
-from `dev` into `prod` for production promotion.
-Always squash-merge pull requests into `prod`, and use the release version as
-the resulting commit title (for example, `v1.2.3`).
+1. Bump the three-component manifest version on a release branch. Review the
+   PR into `dev`, then use a separate approved PR into `prod`.
+2. Fetch `prod`, sign an annotated `vX.Y.Z` tag on its exact head, and push
+   the new tag. The workflow accepts the maintainer's release signature and
+   checks the commit signature against the checked-in public keys in
+   `.github/release-keys/`. Keep the private signing key outside CI. Restrict
+   creation, replacement, and deletion of release tags to authorized
+   maintainers. Key changes are reviewed through `prod` before use.
+3. The release workflow verifies the tag, manifest version and `prod` commit,
+   then creates a ZIP, checksum and signed-tag provenance. Both jobs download
+   the same artifact. GitHub publishes only when the release has exactly the
+   expected assets and their recorded digests match. A matching published
+   release makes a retry a no-op.
+4. The Store job verifies the artifact and reads Store status before upload.
+   It skips versions that are already submitted or published. An upload already
+   in progress, a newer version, or another active submission stops the job.
+   After upload succeeds, it rechecks the remote tag and `prod` before
+   requesting review and automatic publication after approval. Warnings block
+   submission. Check the Developer Dashboard for
+   the review or public availability status.
 
-The English-only listing text is tracked in
-[`chrome-web-store-description.txt`](chrome-web-store-description.txt). Update
-the Developer Dashboard draft separately; the ZIP submission job does not edit
-listing descriptions. Check the saved draft before submitting a new version.
+The repository stores the English listing in
+[`chrome-web-store-description.txt`](chrome-web-store-description.txt).
+Listing changes are made and checked in Developer Dashboard separately.
 
-Increase the three-component `version` in `manifest.json` manually before
-promoting a release to `prod`. CI does not edit versions, create commits, or
-merge `dev` automatically. Every push builds; only an eligible new version is
-submitted. The working-tree packager retains its `-candidate` ZIP name and
-`candidate: true` provenance; these indicate that no signed release tag was
-verified, not a different extension version.
-
-The job checks API v2 `fetchStatus` before upload:
-
-- Already published or actively submitted versions are skipped.
-- A lower version fails, as does another active or staged submission.
-- Rejected or cancelled submissions do not authorize replacing an active one.
-- Upload processing is polled for at most five minutes. Failed, unknown or timed
-  out uploads never trigger a publish request.
-
-After upload, `publish` requests normal review and automatic publication upon
-approval, preserving the existing visibility and rollout settings. Warnings
-block submission. CI reports `PENDING_REVIEW` as submitted, not published; only
-an API `PUBLISHED` response is reported as published. Approval may occur later:
-check the Developer Dashboard. CI does not continuously monitor review status.
-
-Use **Actions → Extension build and submission → Run workflow**, selecting
-`prod`, to retry after configuring credentials or fixing an external problem.
-Re-running an existing run uses that run's original commit. A successful
-submission is recognized on retry and skipped; after an ambiguous timeout,
-inspect the Developer Dashboard before retrying. An unfinished draft upload may
-be uploaded again, but CI never cancels an active submission.
+To recover a failed channel, rerun its failed job. The tag and `prod` must
+still identify the verified release commit. After a timeout or other ambiguous
+outcome during upload or publish, check Developer Dashboard before retrying.
+A status read cannot always identify the draft package. If `prod` has advanced,
+coordinate recovery for the older version before publishing a release or
+submitting a package. A force-updated tag does not start automatic release jobs.
 
 ## Local checks
 
 ```sh
 node --test tests/*.test.cjs
 find src -name '*.js' -print0 | xargs -0 -n 1 node --check
-python3 -m unittest discover -s tests -p 'test_publish_extension.py'
+python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/package-extension.py
 git diff --check
 ```
