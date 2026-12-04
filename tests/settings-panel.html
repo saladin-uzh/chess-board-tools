@@ -77,9 +77,24 @@
     const shadow = document.querySelector("[data-chess-settings-ui]").shadowRoot;
     const find = selector => shadow.querySelector(selector);
     check("Page starts with its panel closed", !find(".panel"));
+    const launcher = find(".launcher");
+    const narrow = matchMedia("(max-width: 768px)").matches;
+    const availableLeft = narrow ? Math.max(0, innerWidth - 44) : Infinity;
+    const launcherAt = left => Math.abs(launcher.getBoundingClientRect().left - Math.min(left, availableLeft)) < 0.05;
+    const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    document.documentElement.style.setProperty("--navWidth", "17rem");
+    check("Launcher clears the expanded site navigation", launcherAt(17 * rootFontSize + 24));
+    document.body.style.setProperty("--navWidth", "5.6rem");
+    check("Launcher follows the body's collapsed navigation width", launcherAt(5.6 * rootFontSize + 24));
+    document.body.style.removeProperty("--navWidth");
+    document.documentElement.style.removeProperty("--navWidth");
+    check("Launcher has a visible fallback without the site token", launcherAt(narrow ? 178 : 80));
     check("Toolbar message opens settings", fixture.open()?.opened === true);
     fixture.open(); await tick();
     check("Repeated opening keeps one panel", shadow.querySelectorAll(".panel").length === 1);
+    const initial = find(".panel").getBoundingClientRect(), buttonRect = launcher.getBoundingClientRect();
+    check("Default panel opens above the launcher when space allows", innerWidth <= 768 || buttonRect.top < initial.height + 24 ||
+      (Math.abs(initial.left - buttonRect.left) < 1 && Math.abs(initial.bottom - buttonRect.top + 12) < 1));
     const content = find(".content"), initialPanel = find(".panel");
     check("Default panel fits its content when the viewport permits", initialPanel.offsetHeight >= innerHeight - 24 || content.scrollHeight <= content.clientHeight + 1);
     check("Both surfaces use the existing defaults", find("#confirm-key").value === "Space" && !find("#keyboard-enabled").checked && find("#tick-frequency").value === "auto");
@@ -88,12 +103,13 @@
     check("Shortcut updates reach the page panel", find("#confirm-key").value === "Enter");
     find("#keyboard-enabled").click(); await tick();
     check("Page preferences reach the toolbar", toolbar.querySelector("#keyboard-enabled").checked);
+    check("Keyboard confirmation is shown beside the keyboard control", find("#keyboard-save-status").textContent === "Saved." && !find("#assist-save-status").textContent);
     fixture.emit("sync", "keybindings", { confirmKeyCode: "Control", cancelKeyCode: "Escape" });
     find("#cancel-key").value = "Control";
     find("#cancel-key").dispatchEvent(new Event("change")); await tick();
     check("Duplicate shortcuts restore saved values", find("#cancel-key").value === "Escape" && find("#status").textContent === "Choose different keys.");
     fixture.failSave = true; find("#keyboard-enabled").click(); await tick();
-    check("Failed saves restore stored preferences", find("#keyboard-enabled").checked && find("#assist-save-status").textContent.includes("Could not save"));
+    check("Failed saves restore stored preferences", find("#keyboard-enabled").checked && find("#keyboard-save-status").textContent.includes("Could not save"));
     fixture.failSave = false;
     let release; fixture.saveGate = new Promise(resolve => { release = resolve; });
     find("#ticking-enabled").click();
@@ -103,6 +119,11 @@
     check("Failed delayed save retains incoming state", !find("#keyboard-enabled").checked && find("#tick-frequency").value === "increment");
     fixture.status("Fog unavailable on this board."); await tick();
     check("Page board status uses its isolated-world adapter", find("#fog-board-status").textContent === "Fog unavailable on this board.");
+    const infoColor = getComputedStyle(find("#fog-board-status")).borderLeftColor;
+    const errorColor = getComputedStyle(find("#assist-save-status")).borderLeftColor;
+    find("#fog-enabled").click(); await new Promise(resolve => setTimeout(resolve, 80));
+    check("Information, success and error use distinct colors", new Set([infoColor, errorColor, getComputedStyle(find("#fog-save-status")).borderLeftColor]).size === 3);
+    check("Status messages remain visible without scrolling when space permits", find(".panel").offsetHeight >= innerHeight - 24 || content.scrollHeight <= content.clientHeight + 1);
     fixture.emit("sync", "keybindings", { confirmKeyCode: "Space", cancelKeyCode: "Escape" });
     find("#tick-volume").focus();
     find("#tick-volume").dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, composed: true }));
@@ -120,6 +141,21 @@
     check("Escape closes the panel and restores focus", panel.hidden && shadow.activeElement === find(".launcher"));
     find(".launcher").click();
     check("Reopening restores geometry", !panel.hidden && panel.getBoundingClientRect().width === before.width - 10);
+    const savedStatuses = ["#assist-save-status", "#player-save-status", "#arrow-save-status", "#fog-save-status"];
+    savedStatuses.forEach(selector => { find(selector).textContent = "Saved."; });
+    await tick();
+    check("Save confirmation animates when reduced motion is off", matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      find("#fog-save-status").getAnimations().some(animation => animation.effect.getTiming().duration === 300 &&
+        animation.effect.getKeyframes().some(frame => frame.height === "0px")));
+    await new Promise(resolve => setTimeout(resolve, 320));
+    check("Only the latest save confirmation remains", savedStatuses.filter(selector => find(selector).textContent === "Saved.").length === 1);
+    await new Promise(resolve => setTimeout(resolve, 1510));
+    check("Save confirmation starts fading automatically", matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      find("#fog-save-status").getAnimations().some(animation => animation.effect.getTiming().duration === 300));
+    await new Promise(resolve => setTimeout(resolve, 350));
+    check("Save confirmation disappears automatically", !find("#fog-save-status").textContent);
+    check("Multiple statuses fit after a saved resize when viewport space allows",
+      panel.offsetHeight >= innerHeight - 24 || content.scrollHeight <= content.clientHeight + 1);
     const host = document.querySelector("[data-chess-settings-ui]");
     host.remove(); await tick();
     check("Host removal during page rendering restores the same panel", host.isConnected && find(".panel") === panel);

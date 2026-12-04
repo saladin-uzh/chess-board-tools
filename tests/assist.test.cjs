@@ -374,7 +374,7 @@ function deferred() {
 function popupHarness() {
   const load = deferred(), save = deferred(), writes = [], elements = {};
   const changed = new Set();
-  for (const id of ['keyboard-enabled', 'ticking-enabled', 'tick-frequency', 'tick-volume', 'tick-volume-value', 'assist-save-status']) {
+  for (const id of ['keyboard-enabled', 'ticking-enabled', 'tick-frequency', 'tick-volume', 'tick-volume-value', 'assist-save-status', 'keyboard-save-status']) {
     elements['#' + id] = { disabled: true, checked: false, addEventListener(type, fn) { this[type] = fn; } };
   }
   const c = vm.createContext({ document: { querySelector: id => elements[id] }, chrome: { storage: {
@@ -382,7 +382,7 @@ function popupHarness() {
     onChanged: { addListener: fn => changed.add(fn), removeListener: fn => changed.delete(fn) },
   } } });
   run(c, 'settings.js'); run(c, 'assist-popup.js'); c.ChessSettingsControllers.assist(c.document);
-  return { load, save, writes, keyboard: elements['#keyboard-enabled'], ticking: elements['#ticking-enabled'], status: elements['#assist-save-status'], frequency: elements['#tick-frequency'], volume: elements['#tick-volume'], volumeValue: elements['#tick-volume-value'],
+  return { load, save, writes, keyboard: elements['#keyboard-enabled'], ticking: elements['#ticking-enabled'], status: elements['#assist-save-status'], keyboardStatus: elements['#keyboard-save-status'], frequency: elements['#tick-frequency'], volume: elements['#tick-volume'], volumeValue: elements['#tick-volume-value'],
     change: (value, area = 'sync') => { for (const fn of [...changed]) fn({ boardAssistPreferences: { newValue: value } }, area); } };
 }
 
@@ -406,7 +406,7 @@ test('helper popup recovers from load and save failures', async () => {
   assert.equal(app.keyboard.disabled, false); assert.equal(app.keyboard.checked, false);
   app.keyboard.checked = true; const pending = app.keyboard.change();
   app.save.reject(Error('Save failed')); await pending;
-  assert.equal(app.keyboard.checked, false); assert.match(app.status.textContent, /Could not save/);
+  assert.equal(app.keyboard.checked, false); assert.match(app.keyboardStatus.textContent, /Could not save/);
 });
 
 test('single frequency select and volume slider persist synced tick preferences', async () => {
