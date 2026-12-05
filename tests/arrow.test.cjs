@@ -94,7 +94,7 @@ test("small boards keep 28px badges inside the board and separated", () => {
   }
 });
 
-test("arrow observer ignores fog and number overlays but responds to native changes", async () => {
+test("arrow observer ignores writes inside its overlays and restores removed badges", async () => {
   const observers = [], frames = new Map();
   let id = 0;
   const board = { getBoundingClientRect: () => ({ width: 800, height: 800 }), querySelector: () => null };
@@ -105,7 +105,7 @@ test("arrow observer ignores fog and number overlays but responds to native chan
     requestAnimationFrame: fn => { frames.set(++id, fn); return id; }, cancelAnimationFrame: key => frames.delete(key),
     addEventListener() {}, chrome: { storage: { local: { get: async () => ({}) }, sync: { get: async () => ({ arrowNumberPreferences: { enabled: true } }) }, onChanged: { addListener() {}, removeListener() {} } } },
     ChessArrowBoard: { read: () => [] },
-    ChessBoardMarkingView: { BoardMarkingView: class { update() {} }, OWN_UI: ".chess-marking-layer, .chess-clear-markings" },
+    ChessBoardMarkingView: { BoardMarkingView: class { update() {} layersDetached() { return false; } numberedArrows() { return []; } }, OWN_UI: ".chess-marking-layer, .chess-clear-markings" },
   });
   attachPreferencesWorker(ctx.chrome);
   for (const file of ["src/shared/settings.js", "src/features/arrows/arrow-content.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), ctx);
@@ -116,8 +116,12 @@ test("arrow observer ignores fog and number overlays but responds to native chan
   const numbers = { matches: selector => selector.includes(".chess-arrow-numbers"), closest: selector => selector.includes(".chess-arrow-numbers") ? numbers : null };
   observer.fn([{ target: fog, type: "attributes" }]);
   observer.fn([{ target: board, type: "childList", addedNodes: [fog], removedNodes: [] }]);
-  observer.fn([{ target: board, type: "childList", addedNodes: [], removedNodes: [numbers] }]);
+  observer.fn([{ target: numbers, type: "childList", addedNodes: [], removedNodes: [{}] }]);
   assert.equal(frames.size, 0);
+  observer.fn([{ target: board, type: "childList", addedNodes: [], removedNodes: [numbers] }]);
+  assert.equal(frames.size, 1);
+  frames.clear();
+  frame();
   observer.fn([{ target: board, type: "childList", addedNodes: [fog, {}], removedNodes: [] }]);
   assert.equal(frames.size, 1);
 });

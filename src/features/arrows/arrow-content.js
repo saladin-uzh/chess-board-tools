@@ -32,9 +32,12 @@
     for (const board of observers.keys()) if (!boards.includes(board)) detach(board);
     for (const board of boards) {
       if (!observers.has(board)) {
-        markings.set(board, new BoardMarkingView(board, schedule));
+        const view = new BoardMarkingView(board, schedule);
+        markings.set(board, view);
         const observer = new MutationObserver(records => {
-          if (records.some(record => !record.target.closest?.(OWN_LAYERS) &&
+          const labelsDetached = records.some(record => record.type === "childList" && record.target === board &&
+            [...record.removedNodes].some(node => node.matches?.(".chess-arrow-numbers")));
+          if (view.layersDetached() || labelsDetached || records.some(record => !record.target.closest?.(OWN_LAYERS) &&
               !(record.type === "childList" && [...record.addedNodes, ...record.removedNodes].every(node =>
                 node.matches?.(OWN_LAYERS))))) schedule();
         });
@@ -44,13 +47,14 @@
         size.observe(board);
         sizes.set(board, size);
       }
-      markings.get(board).update(opacity);
+      const view = markings.get(board);
+      view.update(opacity);
       if (!enabled) {
         board.querySelector(":scope > .chess-arrow-numbers")?.remove();
         continue;
       }
       const rect = board.getBoundingClientRect();
-      const arrows = globalThis.ChessArrowBoard.read(board);
+      const arrows = [...globalThis.ChessArrowBoard.read(board), ...view.numberedArrows(rect)];
       let overlay = board.querySelector(":scope > .chess-arrow-numbers");
       if (!arrows.length || !rect.width || !rect.height) { overlay?.remove(); continue; }
       if (!overlay) {
@@ -83,7 +87,8 @@
   resize.observe(document.documentElement);
   const pageObserver = new MutationObserver(records => {
     if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node =>
-      node.nodeType === 1 && (node.matches?.("wc-chess-board, .board-layout-controls") || node.querySelector?.("wc-chess-board"))))) schedule();
+      node.nodeType === 1 && (node.matches?.("wc-chess-board, .board-layout-controls") ||
+        (node.matches?.(".chess-clear-markings") && !node.isConnected) || node.querySelector?.("wc-chess-board"))))) schedule();
   });
   pageObserver.observe(document.documentElement, { subtree: true, childList: true });
   function apply(value) { enabled = normalizeArrows(value).enabled; schedule(); }

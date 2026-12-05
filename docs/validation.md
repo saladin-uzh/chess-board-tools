@@ -46,6 +46,11 @@ in `tests/markings.html`, right-click to draw, choose **Simulate native reset**,
 then focus **Clear markings** and press Space. The mark should persist through
 the reset at 57% opacity, disappear on clear, and reappear on another right-click.
 
+The marking fixture also checks opposite arrows through repeated flips, native
+arrow replacement, removal of the extension SVG, and numbering above arrows
+with Piece Vision enabled. It verifies that an overlapping last-move or
+king-check marker clears the manual square.
+
 Both local fixtures passed in Safari 27.2 (8 marking checks and 35 settings
 checks). The flip check allows for floating-point differences in SVG transforms.
 

@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { Markings, nativeMarks, squareAt } = globalThis.ChessBoardMarkings;
+  const { Markings, nativeMarks, orientArrow, serviceSquares, squareAt } = globalThis.ChessBoardMarkings;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const MANUAL = "data-chess-manual-mark";
   const OWN_UI = ".chess-marking-layer, .chess-clear-markings";
@@ -12,14 +12,9 @@
   }
 
   function renderMark(mark, flipped) {
-    if (mark.points) {
-      const arrow = svg("polygon", {
-        "data-arrow": mark.notation, points: mark.points, transform: mark.transform, fill: mark.color,
-      });
-      if (flipped === mark.flipped) return arrow;
-      const rotated = svg("g", { transform: "rotate(180 50 50)" });
-      rotated.append(arrow);
-      return rotated;
+    if (mark.arrow) {
+      const { points, transform } = orientArrow(mark.arrow, flipped);
+      return svg("polygon", { "data-arrow": mark.notation, points, transform, fill: mark.color });
     }
     const file = mark.notation.charCodeAt(0) - 97, rank = Number(mark.notation[1]) - 1;
     return svg("rect", {
@@ -40,12 +35,18 @@
 
     readSession() {
       const snapshot = globalThis.ChessBoardAssist?.readCoordinates(this.board);
-      const session = { url: location.href, game: snapshot?.session ?? null };
+      const route = new URL(location.href);
+      // Board orientation and move navigation do not identify a different session.
+      route.searchParams.delete("flip");
+      route.searchParams.delete("move");
+      const session = { url: route.pathname + route.search, game: snapshot?.session ?? null };
       if (this.session && (this.session.url !== session.url ||
           this.session.game !== null && session.game !== null && this.session.game !== session.game)) this.reset();
       session.game ??= this.session?.game ?? null;
       this.session = session;
-      return snapshot?.flipped ?? this.board.classList.contains("flipped");
+      return this.board.classList.contains("board")
+        ? this.board.classList.contains("flipped")
+        : snapshot?.flipped ?? this.board.classList.contains("flipped");
     }
 
     begin(event) {
@@ -71,9 +72,9 @@
       if (!this.pending) return;
       this.readSession();
       if (!this.pending) return;
-      const { notation, before, flipped } = this.pending;
+      const { notation, before } = this.pending;
       const matches = marks => marks.filter(mark => mark.notation === notation);
-      if (this.marks.finish(matches(before), matches(current ?? nativeMarks(this.board)), flipped)) {
+      if (this.marks.finish(matches(before), matches(current ?? nativeMarks(this.board)))) {
         this.dirty = true;
         this.confirmed = true;
       } else if (!final && !this.pending.retried) {
@@ -92,6 +93,7 @@
       this.finish(current);
       if (!this.confirmed) return;
 
+      if (this.marks.discardSquares(serviceSquares(this.board))) this.dirty = true;
       this.marks.prune(current);
       const hidden = new Set(this.marks.native.keys());
       for (const node of this.hidden) {
@@ -128,27 +130,43 @@
       }
       this.clearButton.disabled = this.marks.drawn.size === 0;
 
-      if (!this.dirty && this.flipped === flipped && this.opacity === opacity &&
-          (!this.squares || this.squares.parentElement === board) &&
-          (!this.arrows || this.arrows.parentElement === board)) return;
-      this.squares?.remove();
-      this.arrows?.remove();
-      this.squares = this.arrows = null;
+      if (!this.dirty && this.flipped === flipped && this.opacity === opacity && !this.layersDetached()) return;
+      const shapes = { squares: [], arrows: [] };
       for (const mark of this.marks.drawn.values()) {
-        const kind = mark.points ? "arrows" : "squares";
-        this[kind] ??= svg("svg", {
+        const shape = renderMark(mark, flipped);
+        shape.setAttribute("opacity", opacity);
+        shapes[mark.arrow ? "arrows" : "squares"].push(shape);
+      }
+      for (const kind of ["squares", "arrows"]) {
+        if (!shapes[kind].length) {
+          this[kind]?.remove();
+          this[kind] = null;
+          continue;
+        }
+        const layer = this[kind] ??= svg("svg", {
           viewBox: "0 0 100 100", "aria-hidden": "true",
           class: `chess-marking-layer chess-marking-${kind}`,
         });
-        const shape = renderMark(mark, flipped);
-        shape.setAttribute("opacity", opacity);
-        this[kind].append(shape);
+        layer.replaceChildren(...shapes[kind]);
+        if (layer.parentElement === board) continue;
+        if (kind === "squares") board.prepend(layer);
+        else board.append(layer);
       }
-      if (this.squares) board.prepend(this.squares);
-      if (this.arrows) board.append(this.arrows);
       this.dirty = false;
       this.flipped = flipped;
       this.opacity = opacity;
+    }
+
+    layersDetached() {
+      return [this.squares, this.arrows].some(layer => layer && layer.parentElement !== this.board);
+    }
+
+    numberedArrows(rect) {
+      return [...this.marks.drawn.values()].flatMap(mark => {
+        if (!mark.arrow) return [];
+        const { x, y, dx, dy } = orientArrow(mark.arrow, this.flipped);
+        return [{ x: x * rect.width / 100, y: y * rect.height / 100, dx, dy, color: mark.color }];
+      });
     }
 
     reset() {

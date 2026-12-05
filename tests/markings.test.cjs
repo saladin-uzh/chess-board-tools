@@ -24,11 +24,10 @@ test("board coordinates follow orientation and reject points outside the board",
 test("retains only a native change caused by the matching gesture", () => {
   const marks = new Markings();
   const native = mark("e2e4", "orange");
-  assert.equal(marks.finish([], [], true), false);
-  assert.equal(marks.finish([native], [native], true), false);
-  assert.equal(marks.finish([], [native], true), true);
+  assert.equal(marks.finish([], []), false);
+  assert.equal(marks.finish([native], [native]), false);
+  assert.equal(marks.finish([], [native]), true);
   assert.deepEqual([...marks.drawn.keys()], ["e2e4"]);
-  assert.equal(marks.drawn.get("e2e4").flipped, true);
   marks.prune([]);
   assert.deepEqual([...marks.drawn.keys()], ["e2e4"]);
 });
@@ -36,13 +35,13 @@ test("retains only a native change caused by the matching gesture", () => {
 test("repeating a retained mark toggles it regardless of native reset", () => {
   const marks = new Markings();
   const native = mark("e2e4", "orange");
-  marks.finish([], [native], false);
+  marks.finish([], [native]);
   marks.prune([]);
   const redrawn = mark("e2e4", "orange");
-  marks.finish([], [redrawn], false);
+  marks.finish([], [redrawn]);
   assert.equal(marks.drawn.size, 0);
   assert.equal(marks.owns(redrawn), true);
-  marks.finish([redrawn], [], false);
+  marks.finish([redrawn], []);
   assert.equal(marks.drawn.get("e2e4").color, "orange");
 });
 
@@ -50,13 +49,13 @@ test("clear empties the retained set and preserves ownership until native remova
   const first = new Markings();
   const second = new Markings();
   const native = mark("e4", "red");
-  first.finish([], [native], false);
-  second.finish([], [mark("f3", "blue")], false);
+  first.finish([], [native]);
+  second.finish([], [mark("f3", "blue")]);
   first.clear();
   assert.equal(first.drawn.size, 0);
   assert.equal(first.owns(native), true);
   assert.equal(second.drawn.size, 1);
-  first.finish([native], [], false);
+  first.finish([native], []);
   assert.equal(first.drawn.get("e4").color, "red");
   assert.equal(first.owns(native), false);
 });
@@ -64,7 +63,7 @@ test("clear empties the retained set and preserves ownership until native remova
 test("a reused native node with different meaning loses ownership", () => {
   const marks = new Markings();
   const native = mark("e4", "red");
-  marks.finish([], [native], false);
+  marks.finish([], [native]);
   const reused = mark("d5", "blue", native.node);
   marks.prune([reused]);
   assert.equal(marks.owns(reused), false);
@@ -74,8 +73,8 @@ test("a different native color replaces a retained mark", () => {
   const marks = new Markings();
   const before = mark("e2e4", "orange");
   const after = mark("e2e4", "blue");
-  marks.finish([], [before], false);
-  marks.finish([before], [after], false);
+  marks.finish([], [before]);
+  marks.finish([before], [after]);
   assert.equal(marks.drawn.get("e2e4").color, "blue");
 });
 

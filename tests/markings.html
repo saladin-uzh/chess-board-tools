@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <title>Marking persistence regression checks</title>
 <link rel="stylesheet" href="../src/features/arrows/arrow.css">
+<link rel="stylesheet" href="../src/features/piece-vision/fog.css">
 <style>
   wc-chess-board { position: relative; display: block; width: 320px; height: 320px; background: #879e61; }
   .board-layout-controls {
@@ -65,6 +66,7 @@
   const second = document.querySelector("#second");
   const view = new ChessBoardMarkingView.BoardMarkingView(first, () => {});
   const other = new ChessBoardMarkingView.BoardMarkingView(second, () => {});
+  const firstArrows = () => [...ChessArrowBoard.read(first), ...view.numberedArrows(first.getBoundingClientRect())];
   const results = document.querySelector("#results");
 
   function check(name, pass) {
@@ -109,6 +111,7 @@
       .every(property => clearStyle[property] === referenceStyle[property]));
   const nativeSvg = first.querySelector("svg.arrows");
   const e2e4 = nativeSvg.firstElementChild.cloneNode();
+  e2e4.id = "arrow-e2e4";
   e2e4.setAttribute("data-arrow", "e2e4");
   e2e4.setAttribute("transform", "rotate(0 56.25 81.25)");
   e2e4.setAttribute("points", "55,82 55,60 58,60 58,82");
@@ -117,22 +120,82 @@
   view.end(pointer(first, 4, 4));
   view.update(opacity);
   check("Read one manual arrow and retain the simultaneous site arrow",
-    ChessArrowBoard.read(first).length === 2 &&
+    firstArrows().length === 2 &&
     getComputedStyle(e2e4).visibility === "hidden" && getComputedStyle(nativeSvg.firstElementChild).visibility === "visible");
+  const opposite = e2e4.cloneNode();
+  opposite.removeAttribute("data-chess-manual-mark");
+  opposite.id = "arrow-e4e2";
+  opposite.setAttribute("data-arrow", "e4e2");
+  opposite.setAttribute("transform", "rotate(180 56.25 56.25)");
+  opposite.setAttribute("points", "55,57 55,35 58,35 58,57");
+  view.begin(pointer(first, 4, 4));
+  nativeSvg.append(opposite);
+  view.end(pointer(first, 4, 6));
+  view.update(opacity);
+
+  const replacement = e2e4.cloneNode();
+  replacement.removeAttribute("data-chess-manual-mark");
+  e2e4.replaceWith(replacement);
+  view.update(opacity);
+  check("Replacing a confirmed native arrow does not duplicate it or its badge",
+    getComputedStyle(replacement).visibility === "hidden" && firstArrows().length === 3);
+
+  // Model Chess.com's redraw after an ordinary board click.
+  first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   e3.remove();
-  e2e4.remove();
+  replacement.remove();
+  opposite.remove();
   view.update(0.63);
   const retained = first.querySelector(".chess-marking-squares rect");
   check("Marks survive native reset and opacity updates existing arrows and squares",
     retained?.getAttribute("opacity") === "0.63" &&
     first.querySelector(".chess-marking-arrows polygon")?.getAttribute("opacity") === "0.63" &&
-    ChessArrowBoard.read(first).length === 2);
-  first.classList.add("flipped");
-  view.update(0.63);
+    firstArrows().length === 3);
   const near = (actual, expected) => Math.abs(actual - expected) < 1e-6;
-  check("Flip mirrors both marks without changing their coordinates",
-    first.querySelector(".chess-marking-squares rect")?.getAttribute("x") === "37.5" &&
-    ChessArrowBoard.read(first).some(arrow => near(arrow.x, 140) && near(arrow.y, 60) && near(arrow.dy, 1)));
+  const arrowLayer = first.querySelector(".chess-marking-arrows");
+  let flipsMatch = true;
+  for (const flipped of [true, false, true, false, true]) {
+    first.classList.toggle("flipped", flipped);
+    history.replaceState(null, "", flipped ? "#flipped" : "#unflipped");
+    view.update(0.63);
+    const retainedArrows = view.numberedArrows(first.getBoundingClientRect());
+    const directions = flipped ? [1, -1] : [-1, 1];
+    const expectY = flipped ? [60, 140] : [260, 180];
+    flipsMatch &&= arrowLayer === first.querySelector(".chess-marking-arrows") &&
+      arrowLayer.querySelectorAll("polygon").length === 2 && retainedArrows.length === 2 &&
+      retainedArrows.every((arrow, index) =>
+        near(arrow.x, flipped ? 140 : 180) && near(arrow.y, expectY[index]) &&
+        near(arrow.dy, directions[index]));
+  }
+  check("Opposite arrows and their labels stay aligned through repeated flips", flipsMatch &&
+    first.querySelector(".chess-marking-squares rect")?.getAttribute("x") === "37.5");
+  arrowLayer.remove();
+  view.update(0.63);
+  check("A native redraw that removes an extension layer does not lose its arrows",
+    arrowLayer.parentElement === first && firstArrows().length === 3);
+  const lastMove = first.querySelector(".square-52");
+  lastMove.className = "highlight square-53";
+  view.update(0.63);
+  check("Last-move highlighting removes an overlapping manual square",
+    !first.querySelector(".chess-marking-squares rect") &&
+    first.querySelector(".chess-marking-arrows polygon") && getComputedStyle(lastMove).visibility === "visible");
+  lastMove.className = "highlight square-52";
+  view.update(0.63);
+  check("An expired native highlight does not restore the manual square", !first.querySelector(".chess-marking-squares"));
+  const fog = document.createElement("div"), labels = document.createElement("div"), promotion = document.createElement("div");
+  fog.className = "chess-fog-overlay";
+  labels.className = "chess-arrow-numbers";
+  promotion.className = "promotion-window--visible";
+  first.append(labels, fog, promotion);
+  first.classList.remove("flipped");
+  view.update(0.63);
+  const layer = element => Number(getComputedStyle(element).zIndex);
+  check("Labels stay above arrows and below promotion with fog active",
+    layer(fog) < layer(first.querySelector(".chess-marking-arrows")) &&
+    layer(first.querySelector(".chess-marking-arrows")) < layer(labels) && layer(labels) < layer(promotion));
+  fog.remove();
+  labels.remove();
+  promotion.remove();
   other.begin(pointer(second, 4, 5));
   square(second);
   other.end(pointer(second, 4, 5));
@@ -141,7 +204,20 @@
   check("Clear affects only the current board and leaves site marks visible",
     !first.querySelector(".chess-marking-layer") && second.querySelector(".chess-marking-layer") &&
     first.querySelector(".growing-circle").style.opacity === "0.8" &&
-    first.querySelector(".square-52").style.opacity === "0.5" && ChessArrowBoard.read(first).length === 1);
+    first.querySelector(".square-52").style.opacity === "0.5" && firstArrows().length === 1);
+  const checkFX = document.createElement("div");
+  checkFX.className = "vfx vfx-king-check-square square-53";
+  second.append(checkFX);
+  other.update(opacity);
+  check("A king-check marker removes only the conflicting manual square",
+    !second.querySelector(".chess-marking-squares") && checkFX.isConnected);
+  checkFX.remove();
+  other.begin(pointer(second, 4, 5));
+  second.querySelector(".highlight")?.remove();
+  other.end(pointer(second, 4, 5));
+  other.update(opacity);
+  check("A new manual gesture can mark the square once the check marker is gone",
+    Boolean(second.querySelector(".chess-marking-squares")));
   sessions.set(second, 2);
   other.update(opacity);
   check("A new game in the same board resets its state", !second.querySelector(".chess-marking-layer, button"));
