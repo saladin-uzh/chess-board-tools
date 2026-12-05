@@ -65,7 +65,7 @@
         </label>
         <p class="status" id="marking-save-status" role="status" aria-live="polite"></p>
         <button id="clear-markings-in-tab" type="button" disabled>Clear markings in this tab</button>
-        <p class="clear-markings-feedback" id="clear-markings-feedback" role="status"></p>
+        <p class="status" id="clear-markings-feedback" role="status" aria-live="polite"></p>
       </section>
       <section class="fog-settings" aria-labelledby="fog-title">
         <h2 id="fog-title">Piece Vision Overlay</h2>

@@ -248,7 +248,7 @@
         statusTimers.delete(status);
         fadingStatuses.get(status)?.cancel();
         fadingStatuses.delete(status);
-        if (status.textContent === "Saved.") status.dataset.kind = "success";
+        if (status.textContent === "Saved." || (status.id === "clear-markings-feedback" && !status.textContent.startsWith("Could not"))) status.dataset.kind = "success";
         else delete status.dataset.kind;
         if (status.textContent !== "Saved.") continue;
         statusTimers.set(status, setTimeout(() => {

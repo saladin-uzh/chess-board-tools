@@ -58,14 +58,17 @@
     if (typeof clearMarkings === "function") {
       const clear = root.querySelector("#clear-markings-in-tab");
       const feedback = root.querySelector("#clear-markings-feedback");
+      let feedbackTimer;
       clear.disabled = false;
       clear.addEventListener("click", async () => {
         clear.disabled = true;
+        clearTimeout(feedbackTimer);
         feedback.textContent = "";
         try {
           const cleared = await clearMarkings();
           if (!Number.isSafeInteger(cleared) || cleared < 0) throw new Error("Clear markings unavailable");
           feedback.textContent = cleared ? "Manual markings cleared." : "No manual markings to clear.";
+          feedbackTimer = setTimeout(() => { feedback.textContent = ""; }, 1800);
         } catch {
           feedback.textContent = "Could not clear markings. Open or reload the Chess.com tab and try again.";
         } finally {

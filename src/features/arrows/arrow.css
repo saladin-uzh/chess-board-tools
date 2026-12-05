@@ -14,10 +14,11 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(calc(-50% + 1px), calc(-50% + 1px));
   color: #fff;
   font: 700 13px/1 system-ui, sans-serif;
   text-shadow: 0 1px 1px #0008;
+  box-shadow: 0 0 0 1px #00000025;
   pointer-events: none !important;
 }
 .chess-arrow-numbers > i {
@@ -42,7 +43,7 @@ wc-chess-board [data-chess-manual-mark] {
 }
 .chess-marking-arrows > polygon {
   stroke: #00000025;
-  stroke-width: .15;
+  stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
 wc-chess-board:has(> .chess-fog-overlay) > .chess-marking-squares {
