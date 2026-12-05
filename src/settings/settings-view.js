@@ -59,6 +59,11 @@
         </label>
         <p>Number drawn arrows separately for each color.</p>
         <p class="status" id="arrow-save-status" role="status" aria-live="polite"></p>
+        <label class="field settings-pair" for="marking-opacity">
+          <span>Marking opacity <output id="marking-opacity-value" for="marking-opacity">60%</output></span>
+          <input id="marking-opacity" type="range" min="0" max="100" step="1" value="60" disabled>
+        </label>
+        <p class="status" id="marking-save-status" role="status" aria-live="polite"></p>
       </section>
       <section class="fog-settings" aria-labelledby="fog-title">
         <h2 id="fog-title">Piece Vision Overlay</h2>

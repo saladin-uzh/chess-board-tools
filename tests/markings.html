@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Marking persistence regression checks</title>
+<link rel="stylesheet" href="../src/features/arrows/arrow.css">
+<style>
+  wc-chess-board { position: relative; display: block; width: 320px; height: 320px; background: #879e61; }
+  .board-layout-controls { width: 32px; }
+  wc-chess-board > .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+</style>
+<h1>Marking persistence regression checks</h1>
+<ol id="results"></ol>
+<div>
+  <wc-chess-board id="first">
+    <div class="highlight square-52" style="opacity: 0.5; background-color: green"></div>
+    <div class="highlight growing-circle square-52" style="opacity: 0.8; background-color: blue"></div>
+    <svg class="arrows" viewBox="0 0 100 100">
+      <polygon data-arrow="a2a4" points="5,82 5,60 8,60 8,82" transform="rotate(0 6.25 81.25)" fill="orange"/>
+    </svg>
+  </wc-chess-board>
+  <div class="board-layout-controls"></div>
+</div>
+<div><wc-chess-board id="second"></wc-chess-board></div>
+<div><wc-chess-board id="integration" aria-label="Right-click test board"></wc-chess-board></div>
+<button type="button" id="native-reset">Simulate native reset</button>
+<script>
+  const sync = {};
+  const listeners = [];
+  window.chrome = {
+    runtime: { sendMessage: async ({ key }) => ({ ok: true, value: sync[key] }) },
+    storage: { onChanged: { addListener: listener => listeners.push(listener) } },
+  };
+  function setPreference(key, value) {
+    sync[key] = value;
+    for (const listener of listeners) listener({ [key]: { newValue: value } }, "sync");
+  }
+</script>
+<script src="../src/shared/settings.js"></script>
+<script src="../src/features/arrows/marking-board.js"></script>
+<script src="../src/features/arrows/marking-content.js"></script>
+<script src="../src/features/arrows/arrow-board.js"></script>
+<script src="../src/features/arrows/arrow-content.js"></script>
+<script>
+  const sessions = new Map();
+  window.ChessBoardAssist = {
+    readCoordinates: board => ({ session: sessions.get(board) ?? 1, flipped: board.classList.contains("flipped") }),
+  };
+  const first = document.querySelector("#first");
+  const second = document.querySelector("#second");
+  const view = new ChessBoardMarkingView.BoardMarkingView(first, () => {});
+  const other = new ChessBoardMarkingView.BoardMarkingView(second, () => {});
+  const results = document.querySelector("#results");
+
+  function check(name, pass) {
+    const li = document.createElement("li");
+    li.textContent = `${pass ? "PASS" : "FAIL"} — ${name}`;
+    results.append(li);
+    if (!pass) { document.title = "FAIL — Markings"; throw new Error(name); }
+  }
+
+  function pointer(board, column, row) {
+    const rect = board.getBoundingClientRect();
+    return { clientX: rect.left + (column + 0.5) * rect.width / 8,
+      clientY: rect.top + (row + 0.5) * rect.height / 8, pointerId: 1 };
+  }
+
+  function square(board) {
+    const el = document.createElement("div");
+    el.className = "highlight square-53";
+    Object.assign(el.style, { backgroundColor: "red", opacity: "0.8" });
+    board.prepend(el);
+    return el;
+  }
+
+  const opacity = ChessConfirmMoveSettings.normalizeMarkingOpacity(null);
+  check("No clear control before a supported native gesture", !document.querySelector(".chess-clear-markings"));
+  view.begin(pointer(first, 4, 5));
+  const e3 = square(first);
+  view.end(pointer(first, 4, 5));
+  view.update(opacity);
+  check("Confirmed manual square has 60% opacity and no duplicate native rendering",
+    first.querySelector(".chess-marking-squares rect")?.getAttribute("opacity") === "0.6" &&
+    getComputedStyle(e3).visibility === "hidden");
+  const clear = first.parentElement.querySelector(".chess-clear-markings");
+  const buttonRect = clear.getBoundingClientRect(), controlsRect = clear.parentElement.getBoundingClientRect();
+  check("The accessible Clear markings button fits the native controls column",
+    clear.getAttribute("aria-label") === "Clear markings" &&
+    buttonRect.width >= 24 && buttonRect.left >= controlsRect.left && buttonRect.right <= controlsRect.right);
+  const nativeSvg = first.querySelector("svg.arrows");
+  const e2e4 = nativeSvg.firstElementChild.cloneNode();
+  e2e4.setAttribute("data-arrow", "e2e4");
+  e2e4.setAttribute("transform", "rotate(0 56.25 81.25)");
+  e2e4.setAttribute("points", "55,82 55,60 58,60 58,82");
+  view.begin(pointer(first, 4, 6));
+  nativeSvg.append(e2e4);
+  view.end(pointer(first, 4, 4));
+  view.update(opacity);
+  check("Read one manual arrow and retain the simultaneous site arrow",
+    ChessArrowBoard.read(first).length === 2 &&
+    getComputedStyle(e2e4).visibility === "hidden" && getComputedStyle(nativeSvg.firstElementChild).visibility === "visible");
+  e3.remove();
+  e2e4.remove();
+  view.update(0.43);
+  const retained = first.querySelector(".chess-marking-squares rect");
+  check("Marks survive native reset and opacity updates existing arrows and squares",
+    retained?.getAttribute("opacity") === "0.43" &&
+    first.querySelector(".chess-marking-arrows polygon")?.getAttribute("opacity") === "0.43" &&
+    ChessArrowBoard.read(first).length === 2);
+  first.classList.add("flipped");
+  view.update(0.43);
+  const near = (actual, expected) => Math.abs(actual - expected) < 1e-6;
+  check("Flip mirrors both marks without changing their coordinates",
+    first.querySelector(".chess-marking-squares rect")?.getAttribute("x") === "37.5" &&
+    ChessArrowBoard.read(first).some(arrow => near(arrow.x, 140) && near(arrow.y, 60) && near(arrow.dy, 1)));
+  other.begin(pointer(second, 4, 5));
+  square(second);
+  other.end(pointer(second, 4, 5));
+  other.update(opacity);
+  first.parentElement.querySelector("button").click();
+  check("Clear affects only the current board and leaves site marks visible",
+    !first.querySelector(".chess-marking-layer") && second.querySelector(".chess-marking-layer") &&
+    first.querySelector(".growing-circle").style.opacity === "0.8" &&
+    first.querySelector(".square-52").style.opacity === "0.5" && ChessArrowBoard.read(first).length === 1);
+  sessions.set(second, 2);
+  other.update(opacity);
+  check("A new game in the same board resets its state", !second.querySelector(".chess-marking-layer, button"));
+  const integrationBoard = document.querySelector("#integration");
+  integrationBoard.addEventListener("contextmenu", event => event.preventDefault());
+  integrationBoard.addEventListener("pointerup", event => {
+    if (event.button !== 2) return;
+    const existing = integrationBoard.querySelector(".highlight");
+    if (existing) { existing.remove(); return; }
+    const notation = ChessBoardMarkings.squareAt(integrationBoard.getBoundingClientRect(), false, event.clientX, event.clientY);
+    if (!notation) return;
+    const node = square(integrationBoard);
+    node.className = `highlight square-${notation.charCodeAt(0) - 96}${notation[1]}`;
+  });
+  document.querySelector("#native-reset").addEventListener("click", () => {
+    integrationBoard.querySelector(".highlight")?.remove();
+    setPreference("markingOpacity", 0.37);
+  });
+  document.title = "PASS — Markings";
+</script>
+</html>

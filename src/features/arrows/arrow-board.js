@@ -1,13 +1,17 @@
 (() => {
   "use strict";
   function read(board) {
-    const svg = board.querySelector(":scope > svg.arrows");
-    if (!svg) return [];
+    const native = board.querySelector(":scope > svg.arrows");
+    const retained = board.querySelector(":scope > svg.chess-marking-arrows");
+    return [native, retained].flatMap(svg => svg ? readLayer(board, svg) : []);
+  }
+  function readLayer(board, svg) {
     const polygons = [...svg.querySelectorAll("polygon")];
     const shapes = polygons.length ? polygons : [...svg.querySelectorAll("line")];
     const rect = board.getBoundingClientRect();
     if (!rect.width || !rect.height) return [];
     return shapes.flatMap(shape => {
+      if (shape.hasAttribute?.("data-chess-manual-mark")) return [];
       const polygon = shape.localName === "polygon";
       if (!polygon) {
         const matrix = shape.getScreenCTM?.(), color = getComputedStyle(shape).stroke;

@@ -36,6 +36,32 @@ local browser layer checks passed. Full live extension integration remains untes
 - All 20 floating-settings browser fixture checks passed with mocked Chrome APIs; JavaScript syntax, diff and 32-file packaging checks passed.
 - Real synchronization between two signed-in Chrome devices has not been tested.
 
+## Persistent manual board markings
+
+Open `tests/markings.html` and `tests/settings-panel.html` from a local server.
+The fixtures cover confirmed native square and arrow markup, retention after
+native reset, board flips, separate board sessions, clearing, and updates
+between the two settings surfaces with mocked Chrome APIs. On the third board
+in `tests/markings.html`, right-click to draw, choose **Simulate native reset**,
+then focus **Clear markings** and press Space. The mark should persist through
+the reset at 37% opacity, disappear on clear, and reappear on another right-click.
+
+Both local fixtures passed in Safari 27.2 (8 marking checks and 35 settings
+checks). The flip check allows for floating-point differences in SVG transforms.
+
+Live Chess.com inspection confirmed native square clearing after a move in
+Analysis, native square toggling on the bot board, and native manual square
+markup in Game Review, a completed Daily game, Daily Puzzle, and Rated Puzzles.
+These inspections cover the site's native gestures.
+
+A temporary installation in Safari 27.2 confirmed that a manual c3 highlight
+survived e2–e4 and a board flip in Analysis. The Clear markings button fit the
+32px controls column and cleared the manual highlight while leaving the native
+last-move highlighting and engine arrow visible. Marking opacity changes
+propagated in both directions between the toolbar and floating settings, and
+an existing highlight updated in place. Live manual arrow dragging, bot
+replies, and active human games were outside this installed Safari check.
+
 ## Reproducible local checks
 
 Node.js 18 or newer and Python 3 are sufficient; no dependency installation is

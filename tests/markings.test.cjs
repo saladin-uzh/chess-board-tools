@@ -1,0 +1,103 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+const context = vm.createContext({
+  getComputedStyle: node => ({ fill: node.fill }),
+  CSS: { supports: (_, color) => ["red", "orange", "blue"].includes(color) },
+});
+for (const file of ["src/shared/settings.js", "src/features/arrows/marking-board.js"]) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context);
+}
+const { Markings, squareAt, nativeMarks } = context.ChessBoardMarkings;
+const mark = (notation, color, node = {}) => ({ notation, color, node });
+const rect = { left: 10, top: 20, width: 400, height: 400 };
+
+test("board coordinates follow orientation and reject points outside the board", () => {
+  assert.equal(squareAt(rect, false, 35, 45), "a8");
+  assert.equal(squareAt(rect, true, 35, 45), "h1");
+  assert.equal(squareAt(rect, false, 409, 419), "h1");
+  assert.equal(squareAt(rect, false, 410, 419), null);
+});
+
+test("retains only a native change caused by the matching gesture", () => {
+  const marks = new Markings();
+  const native = mark("e2e4", "orange");
+  assert.equal(marks.finish([], [], true), false);
+  assert.equal(marks.finish([native], [native], true), false);
+  assert.equal(marks.finish([], [native], true), true);
+  assert.deepEqual([...marks.drawn.keys()], ["e2e4"]);
+  assert.equal(marks.drawn.get("e2e4").flipped, true);
+  marks.prune([]);
+  assert.deepEqual([...marks.drawn.keys()], ["e2e4"]);
+});
+
+test("repeating a retained mark toggles it regardless of native reset", () => {
+  const marks = new Markings();
+  const native = mark("e2e4", "orange");
+  marks.finish([], [native], false);
+  marks.prune([]);
+  const redrawn = mark("e2e4", "orange");
+  marks.finish([], [redrawn], false);
+  assert.equal(marks.drawn.size, 0);
+  assert.equal(marks.owns(redrawn), true);
+  marks.finish([redrawn], [], false);
+  assert.equal(marks.drawn.get("e2e4").color, "orange");
+});
+
+test("clear empties the retained set and preserves ownership until native removal", () => {
+  const first = new Markings();
+  const second = new Markings();
+  const native = mark("e4", "red");
+  first.finish([], [native], false);
+  second.finish([], [mark("f3", "blue")], false);
+  first.clear();
+  assert.equal(first.drawn.size, 0);
+  assert.equal(first.owns(native), true);
+  assert.equal(second.drawn.size, 1);
+  first.finish([native], [], false);
+  assert.equal(first.drawn.get("e4").color, "red");
+  assert.equal(first.owns(native), false);
+});
+
+test("a reused native node with different meaning loses ownership", () => {
+  const marks = new Markings();
+  const native = mark("e4", "red");
+  marks.finish([], [native], false);
+  const reused = mark("d5", "blue", native.node);
+  marks.prune([reused]);
+  assert.equal(marks.owns(reused), false);
+});
+
+test("a different native color replaces a retained mark", () => {
+  const marks = new Markings();
+  const before = mark("e2e4", "orange");
+  const after = mark("e2e4", "blue");
+  marks.finish([], [before], false);
+  marks.finish([before], [after], false);
+  assert.equal(marks.drawn.get("e2e4").color, "blue");
+});
+
+test("native candidates reject last-move, selection and non-annotation arrows", () => {
+  const highlight = { getAttribute: () => "highlight square-54", style: { opacity: "0.8", backgroundColor: "red" } };
+  const lastMove = { ...highlight, style: { ...highlight.style, opacity: "0.5" } };
+  const arrow = { fill: "orange", getAttribute: name => ({ "data-arrow": "e2e4", points: "1,1 2,3 4,2", transform: "rotate(180 56.25 81.25)" })[name] };
+  const board = { querySelectorAll: selector => {
+    if (selector.includes(".highlight")) {
+      assert.ok(selector.includes(":not(.growing-circle)"));
+      return [lastMove, highlight];
+    }
+    return [arrow, { ...arrow, fill: "none" }];
+  } };
+  assert.deepEqual(Array.from(nativeMarks(board), m => m.notation), ["e4", "e2e4"]);
+});
+
+test("mark opacity defaults to 60% and rejects invalid values", () => {
+  const { normalizeMarkingOpacity } = context.ChessConfirmMoveSettings;
+  for (const input of [undefined, null, "0.6", NaN, Infinity, -1, 1.1]) {
+    assert.equal(normalizeMarkingOpacity(input), 0.6);
+  }
+  assert.equal(normalizeMarkingOpacity(0.35), 0.35);
+  assert.equal(normalizeMarkingOpacity(1), 1);
+});

@@ -10,6 +10,9 @@
   const normalizePlayers = value => ({ enabled: value?.enabled === true });
   const ARROW_STORAGE_KEY = "arrowNumberPreferences";
   const normalizeArrows = value => ({ enabled: value?.enabled === true });
+  const MARKING_OPACITY_KEY = "markingOpacity";
+  const normalizeMarkingOpacity = value =>
+    typeof value === "number" && value >= 0 && value <= 1 ? value : 0.6;
   const DEFAULT_FOG = Object.freeze({ enabled: false, opacity: 0.55, perspective: "auto" });
 
   function normalizeFog(value) {
@@ -112,6 +115,8 @@
     normalizePlayers,
     ARROW_STORAGE_KEY,
     normalizeArrows,
+    MARKING_OPACITY_KEY,
+    normalizeMarkingOpacity,
     DEFAULT_FOG,
     normalizeFog,
     KEYBINDING_STORAGE_KEY,

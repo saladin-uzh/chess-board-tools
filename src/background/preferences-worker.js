@@ -3,9 +3,10 @@
 importScripts("../shared/settings.js");
 
 const { FOG_STORAGE_KEY, ASSIST_STORAGE_KEY, ARROW_STORAGE_KEY,
-  normalizeFog, normalizeAssist, normalizeArrows } = globalThis.ChessConfirmMoveSettings;
+  normalizeFog, normalizeAssist, normalizeArrows, MARKING_OPACITY_KEY, normalizeMarkingOpacity } = globalThis.ChessConfirmMoveSettings;
 const normalizers = new Map([
   [FOG_STORAGE_KEY, normalizeFog], [ASSIST_STORAGE_KEY, normalizeAssist], [ARROW_STORAGE_KEY, normalizeArrows],
+  [MARKING_OPACITY_KEY, normalizeMarkingOpacity],
 ]);
 const queues = new Map();
 

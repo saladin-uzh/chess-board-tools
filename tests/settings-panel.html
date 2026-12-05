@@ -98,6 +98,15 @@
     const content = find(".content"), initialPanel = find(".panel");
     check("Default panel fits its content when the viewport permits", initialPanel.offsetHeight >= innerHeight - 24 || content.scrollHeight <= content.clientHeight + 1);
     check("Both surfaces use the existing defaults", find("#confirm-key").value === "Space" && !find("#keyboard-enabled").checked && find("#tick-frequency").value === "auto");
+    const toolbarOpacity = toolbar.querySelector("#marking-opacity");
+    check("Marking opacity starts at 60% in both settings", toolbarOpacity.value === "60" && find("#marking-opacity").value === "60");
+    toolbarOpacity.value = "43";
+    toolbarOpacity.dispatchEvent(new Event("change")); await tick();
+    check("Toolbar marking opacity syncs to the page", find("#marking-opacity-value").value === "43%");
+    find("#marking-opacity").value = "72";
+    find("#marking-opacity").dispatchEvent(new Event("change")); await tick();
+    check("Page marking opacity syncs to the toolbar", toolbarOpacity.value === "72" &&
+      values.sync.markingOpacity === 0.72 && values.sync.arrowNumberPreferences === undefined);
     toolbar.querySelector("#confirm-key").value = "Enter";
     toolbar.querySelector("#confirm-key").dispatchEvent(new Event("change")); await tick();
     check("Shortcut updates reach the page panel", find("#confirm-key").value === "Enter");
@@ -141,7 +150,7 @@
     check("Escape closes the panel and restores focus", panel.hidden && shadow.activeElement === find(".launcher"));
     find(".launcher").click();
     check("Reopening restores geometry", !panel.hidden && panel.getBoundingClientRect().width === before.width - 10);
-    const savedStatuses = ["#assist-save-status", "#player-save-status", "#arrow-save-status", "#fog-save-status"];
+    const savedStatuses = ["#assist-save-status", "#player-save-status", "#arrow-save-status", "#marking-save-status", "#fog-save-status"];
     savedStatuses.forEach(selector => { find(selector).textContent = "Saved."; });
     await tick();
     check("Save confirmation animates when reduced motion is off", matchMedia("(prefers-reduced-motion: reduce)").matches ||
