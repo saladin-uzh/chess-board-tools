@@ -45,6 +45,11 @@ between the two settings surfaces with mocked Chrome APIs. On the third board
 in `tests/markings.html`, right-click to draw, choose **Simulate native reset**,
 then focus **Clear markings** and press Space. The mark should persist through
 the reset at 57% opacity, disappear on clear, and reappear on another right-click.
+To check clearing by tab, open the fixture in two tabs. Right-click the two
+test boards in one tab and one in the other. **Simulate popup clearing current
+tab** should clear the two marks in the first tab and display `2`. The mark in
+the other tab and the native last-move highlight should remain. A second
+clear in the first tab should display `0`.
 
 The marking fixture also checks opposite arrows through repeated flips, native
 arrow replacement, removal of the extension SVG, and numbering above arrows

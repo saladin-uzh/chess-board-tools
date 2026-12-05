@@ -83,6 +83,21 @@
       }));
     }
   }
+  function clearTab() {
+    gestureBoard = null;
+    let cleared = 0;
+    for (const [board, view] of markings) {
+      if (board.isConnected) cleared += view.clear(opacity);
+    }
+    return cleared;
+  }
+  globalThis.ChessMarkingActions = Object.freeze({ clearTab });
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message?.type === "chess-clear-markings" && sender.id === chrome.runtime.id) {
+      respond({ cleared: clearTab() });
+    }
+  });
+
   const resize = new ResizeObserver(schedule);
   resize.observe(document.documentElement);
   const pageObserver = new MutationObserver(records => {

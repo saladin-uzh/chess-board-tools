@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   globalThis.ChessSettingsControllers ||= {};
-  globalThis.ChessSettingsControllers.arrows = function (root = document) {
+  globalThis.ChessSettingsControllers.arrows = function (root = document, { clearMarkings } = {}) {
     const { loadSyncedPreferences, saveSyncedPreferences, ARROW_STORAGE_KEY, normalizeArrows,
       MARKING_OPACITY_KEY, normalizeMarkingOpacity } = globalThis.ChessConfirmMoveSettings;
     const toggle = root.querySelector("#number-arrows");
@@ -54,5 +54,24 @@
         opacity.value = Math.round(saved * 100);
         output.value = `${opacity.value}%`;
       }, "Marking opacity");
+
+    if (typeof clearMarkings === "function") {
+      const clear = root.querySelector("#clear-markings-in-tab");
+      const feedback = root.querySelector("#clear-markings-feedback");
+      clear.disabled = false;
+      clear.addEventListener("click", async () => {
+        clear.disabled = true;
+        feedback.textContent = "";
+        try {
+          const cleared = await clearMarkings();
+          if (!Number.isSafeInteger(cleared) || cleared < 0) throw new Error("Clear markings unavailable");
+          feedback.textContent = cleared ? "Manual markings cleared." : "No manual markings to clear.";
+        } catch {
+          feedback.textContent = "Could not clear markings. Open or reload the Chess.com tab and try again.";
+        } finally {
+          clear.disabled = false;
+        }
+      });
+    }
   };
 })();

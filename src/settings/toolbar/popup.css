@@ -152,6 +152,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
 #open-floating-settings {
   width: 100%;
   margin-bottom: 8px;
+}
+
+#open-floating-settings, #clear-markings-in-tab {
   padding: 6px;
   color: var(--text);
   background: var(--surface);
@@ -160,7 +163,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
   cursor: pointer;
 }
 
-#open-floating-settings:focus-visible { outline: 2px solid var(--focus); }
+#clear-markings-in-tab { justify-self: start; }
+#clear-markings-in-tab:disabled { cursor: default; }
+#open-floating-settings:focus-visible, #clear-markings-in-tab:focus-visible { outline: 2px solid var(--focus); }
 
 .status:empty { display: none; }
 

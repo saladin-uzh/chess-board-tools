@@ -92,7 +92,9 @@ off by default and saved with Chrome Sync. Square highlights are not numbered.
 
 On boards that accept native right-click annotations, drawn arrows and highlighted
 squares stay visible through moves and board flips. Repeat the same gesture to
-toggle a marking, or use **Clear markings** by that board. A native Chess.com
+toggle a marking, or use **Clear markings** by that board. In the popup or the
+floating settings, **Clear markings in this tab** clears all boards in that tab.
+A native Chess.com
 highlight on the same square clears its manual highlight. Markings are kept in
 memory for the current board session. **Marking opacity** controls both kinds of
 manual markings from 50% to 90% and defaults to 60%. It is shared between the toolbar popup

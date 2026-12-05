@@ -114,14 +114,7 @@
         button.textContent = "⌫";
         button.setAttribute("aria-label", "Clear markings");
         button.title = "Clear markings";
-        button.addEventListener("click", () => {
-          this.gesture = null;
-          this.pending = null;
-          this.marks.clear();
-          this.dirty = true;
-          this.update(this.opacity);
-          this.schedule();
-        });
+        button.addEventListener("click", () => this.clear());
         this.clearButton = button;
       }
       const controls = board.parentElement?.querySelector(":scope > .board-layout-controls");
@@ -157,6 +150,20 @@
       this.dirty = false;
       this.flipped = flipped;
       this.opacity = opacity;
+    }
+
+    clear(opacity = this.opacity) {
+      this.readSession();
+      this.finish(undefined, true);
+      this.gesture = null;
+      const count = this.marks.drawn.size;
+      if (!count) return 0;
+
+      this.marks.clear();
+      this.dirty = true;
+      this.update(opacity);
+      this.schedule();
+      return count;
     }
 
     layersDetached() {

@@ -40,11 +40,17 @@
 <div><wc-chess-board id="second"></wc-chess-board></div>
 <div><wc-chess-board id="integration" aria-label="Right-click test board"></wc-chess-board></div>
 <button type="button" id="native-reset">Simulate native reset</button>
+<div><wc-chess-board id="integration-other" aria-label="Second test board">
+  <div class="highlight square-52" style="opacity: 0.5; background-color: green"></div>
+</wc-chess-board></div>
+<button type="button" id="tab-clear">Simulate popup clearing current tab</button>
+<output id="tab-clear-result"></output>
 <script>
   const sync = {};
-  const listeners = [];
+  const listeners = [], messageListeners = [];
   window.chrome = {
-    runtime: { sendMessage: async ({ key }) => ({ ok: true, value: sync[key] }) },
+    runtime: { id: "fixture-extension", onMessage: { addListener: listener => messageListeners.push(listener) },
+      sendMessage: async ({ key }) => ({ ok: true, value: sync[key] }) },
     storage: { onChanged: { addListener: listener => listeners.push(listener) } },
   };
   function setPreference(key, value) {
@@ -231,15 +237,24 @@
   other.update(opacity);
   check("A new game in the same board resets its state", !second.querySelector(".chess-marking-layer, button"));
   const integrationBoard = document.querySelector("#integration");
-  integrationBoard.addEventListener("contextmenu", event => event.preventDefault());
-  integrationBoard.addEventListener("pointerup", event => {
-    if (event.button !== 2) return;
-    const existing = integrationBoard.querySelector(".highlight");
-    if (existing) { existing.remove(); return; }
-    const notation = ChessBoardMarkings.squareAt(integrationBoard.getBoundingClientRect(), false, event.clientX, event.clientY);
-    if (!notation) return;
-    const node = square(integrationBoard);
-    node.className = `highlight square-${notation.charCodeAt(0) - 96}${notation[1]}`;
+  for (const board of [integrationBoard, document.querySelector("#integration-other")]) {
+    board.addEventListener("contextmenu", event => event.preventDefault());
+    board.addEventListener("pointerup", event => {
+      if (event.button !== 2) return;
+      const existing = board.querySelector('.highlight[style*="opacity: 0.8"]');
+      if (existing) { existing.remove(); return; }
+      const notation = ChessBoardMarkings.squareAt(board.getBoundingClientRect(), false, event.clientX, event.clientY);
+      if (!notation) return;
+      const node = square(board);
+      node.className = `highlight square-${notation.charCodeAt(0) - 96}${notation[1]}`;
+    });
+  }
+  document.querySelector("#tab-clear").addEventListener("click", () => {
+    const result = document.querySelector("#tab-clear-result");
+    for (const listener of messageListeners) {
+      listener({ type: "chess-clear-markings" }, { id: chrome.runtime.id },
+        response => { result.value = String(response.cleared); });
+    }
   });
   document.querySelector("#native-reset").addEventListener("click", () => {
     integrationBoard.querySelector(".highlight")?.remove();

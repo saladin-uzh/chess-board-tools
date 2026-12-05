@@ -46,6 +46,8 @@
     option { color: var(--color-text-default, light-dark(#25303b, #f0f3f6)); background: var(--color-bg-opaque, light-dark(#fff, #262421)); }
     input { accent-color: var(--color-text-brand, #81b64c); }
     input[type=range] { width: 100%; }
+    #clear-markings-in-tab { justify-self: start; padding: 4px 8px; border: 1px solid #888; border-radius: 6px;
+      color: inherit; background: var(--color-bg-input, light-dark(#f3f5f7, #34312e)); }
     .status:empty { display: none; }
     .status:not(:empty), #fog-board-status { padding: 4px 6px; border-left: 3px solid light-dark(#a32323, #ff9992);
       background: light-dark(#fbe9e8, #493130); border-radius: 2px; }
@@ -204,6 +206,7 @@
     resize = root.querySelector(".resize");
     refreshStatus = globalThis.ChessSettingsView.mount(root.querySelector(".content"), {
       manageSuccessStatus: true,
+      clearMarkings: () => globalThis.ChessMarkingActions?.clearTab(),
       readBoardStatus: () => ({ status: globalThis.ChessFogStatus?.read() || "Overlay unavailable. Reload this tab after updating the extension." }),
       subscribeBoardStatus: listener => globalThis.ChessFogStatus?.subscribe(listener),
     });

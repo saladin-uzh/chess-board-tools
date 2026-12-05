@@ -62,6 +62,32 @@ test("toolbar open reports success only after the active page acknowledges it", 
   assert.equal(open.disabled, false);
 });
 
+test("toolbar clear sends one command to the active tab and returns its result", async () => {
+  let clearMarkings;
+  let tabs = [{ id: 7 }], response = { cleared: 2 };
+  const calls = [];
+  const ctx = vm.createContext({
+    document: { adoptedStyleSheets: [], querySelector: () => ({ addEventListener() {} }) },
+    ChessSettingsLayout: {},
+    ChessSettingsView: { mount(root, options) { clearMarkings = options?.clearMarkings; } },
+    chrome: { tabs: {
+      query: async options => { calls.push({ ...options }); return tabs; },
+      sendMessage: async (id, message) => { calls.push({ id, ...message }); return response; },
+    } },
+  });
+  vm.runInContext(read("src/settings/toolbar/popup-entry.js"), ctx);
+  assert.equal(typeof clearMarkings, "function");
+  assert.equal(await clearMarkings(), 2);
+  assert.deepEqual(calls, [
+    { active: true, currentWindow: true },
+    { id: 7, type: "chess-clear-markings" },
+  ]);
+  response = { cleared: 0 };
+  assert.equal(await clearMarkings(), 0);
+  tabs = [];
+  await assert.rejects(clearMarkings, /No active tab/);
+});
+
 function pointerPanel() {
   class Element {
     constructor(tag) { this.tag = tag; this.style = {}; this.listeners = {}; this.isConnected = true; }

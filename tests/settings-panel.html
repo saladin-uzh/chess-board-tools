@@ -17,7 +17,14 @@
 <ol id="results"></ol>
 <script>
   const changes = [], messages = [], values = { local: {}, sync: {} };
-  const fixture = window.settingsFixture = { failSave: false, saveGate: null, confirms: 0 };
+  const fixture = window.settingsFixture = { failSave: false, saveGate: null, confirms: 0, drawn: 2 };
+  window.ChessMarkingActions = {
+    clearTab() {
+      const cleared = fixture.drawn;
+      fixture.drawn = 0;
+      return cleared;
+    },
+  };
   fixture.emit = (area, key, value) => {
     values[area][key] = value;
     for (const listener of changes) listener({ [key]: { newValue: value } }, area);
@@ -72,7 +79,7 @@
       if (!condition) throw new Error(name);
     }
     const toolbar = document.querySelector("#toolbar");
-    ChessSettingsView.mount(toolbar);
+    ChessSettingsView.mount(toolbar, { clearMarkings: () => window.ChessMarkingActions.clearTab() });
     await tick();
     const shadow = document.querySelector("[data-chess-settings-ui]").shadowRoot;
     const find = selector => shadow.querySelector(selector);
@@ -132,6 +139,16 @@
     find("#marking-opacity").dispatchEvent(new Event("change")); await tick();
     check("Page marking opacity syncs to the toolbar", toolbarOpacity.value === "90" &&
       values.sync.markingOpacity === 0.9 && values.sync.arrowNumberPreferences === undefined);
+    find("#clear-markings-in-tab").click(); await tick();
+    check("Floating panel clears the current tab and reports completion", fixture.drawn === 0 &&
+      find("#clear-markings-feedback").textContent === "Manual markings cleared.");
+    toolbar.querySelector("#clear-markings-in-tab").click(); await tick();
+    check("Popup reports an empty tab successfully",
+      toolbar.querySelector("#clear-markings-feedback").textContent === "No manual markings to clear.");
+    fixture.drawn = 2;
+    toolbar.querySelector("#clear-markings-in-tab").click(); await tick();
+    check("Popup also clears all markings in the focused tab", fixture.drawn === 0 &&
+      toolbar.querySelector("#clear-markings-feedback").textContent === "Manual markings cleared.");
     toolbar.querySelector("#confirm-key").value = "Enter";
     toolbar.querySelector("#confirm-key").dispatchEvent(new Event("change")); await tick();
     check("Shortcut updates reach the page panel", find("#confirm-key").value === "Enter");

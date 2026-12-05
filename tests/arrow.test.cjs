@@ -115,7 +115,7 @@ test("arrow observer ignores writes inside its overlays and restores removed bad
     MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() {} },
     ResizeObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: fn => { frames.set(++id, fn); return id; }, cancelAnimationFrame: key => frames.delete(key),
-    addEventListener() {}, chrome: { storage: { local: { get: async () => ({}) }, sync: { get: async () => ({ arrowNumberPreferences: { enabled: true } }) }, onChanged: { addListener() {}, removeListener() {} } } },
+    addEventListener() {}, chrome: { runtime: { onMessage: { addListener() {} } }, storage: { local: { get: async () => ({}) }, sync: { get: async () => ({ arrowNumberPreferences: { enabled: true } }) }, onChanged: { addListener() {}, removeListener() {} } } },
     ChessArrowBoard: { read: () => [] },
     ChessBoardMarkingView: { BoardMarkingView: class { update() {} layersDetached() { return false; } numberedArrows() { return []; } }, OWN_UI: ".chess-marking-layer, .chess-clear-markings" },
   });
