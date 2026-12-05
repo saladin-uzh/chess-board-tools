@@ -93,11 +93,14 @@ test("native candidates reject last-move, selection and non-annotation arrows", 
   assert.deepEqual(Array.from(nativeMarks(board), m => m.notation), ["e4", "e2e4"]);
 });
 
-test("mark opacity defaults to 60% and rejects invalid values", () => {
+test("mark opacity defaults to 60% and clamps legacy slider values", () => {
   const { normalizeMarkingOpacity } = context.ChessConfirmMoveSettings;
   for (const input of [undefined, null, "0.6", NaN, Infinity, -1, 1.1]) {
     assert.equal(normalizeMarkingOpacity(input), 0.6);
   }
-  assert.equal(normalizeMarkingOpacity(0.35), 0.35);
-  assert.equal(normalizeMarkingOpacity(1), 1);
+  assert.equal(normalizeMarkingOpacity(0.35), 0.5);
+  assert.equal(normalizeMarkingOpacity(0.5), 0.5);
+  assert.equal(normalizeMarkingOpacity(0.72), 0.72);
+  assert.equal(normalizeMarkingOpacity(0.9), 0.9);
+  assert.equal(normalizeMarkingOpacity(1), 0.9);
 });

@@ -12,7 +12,7 @@
   const normalizeArrows = value => ({ enabled: value?.enabled === true });
   const MARKING_OPACITY_KEY = "markingOpacity";
   const normalizeMarkingOpacity = value =>
-    typeof value === "number" && value >= 0 && value <= 1 ? value : 0.6;
+    typeof value === "number" && value >= 0 && value <= 1 ? Math.min(0.9, Math.max(0.5, value)) : 0.6;
   const DEFAULT_FOG = Object.freeze({ enabled: false, opacity: 0.55, perspective: "auto" });
 
   function normalizeFog(value) {

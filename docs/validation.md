@@ -44,7 +44,7 @@ native reset, board flips, separate board sessions, clearing, and updates
 between the two settings surfaces with mocked Chrome APIs. On the third board
 in `tests/markings.html`, right-click to draw, choose **Simulate native reset**,
 then focus **Clear markings** and press Space. The mark should persist through
-the reset at 37% opacity, disappear on clear, and reappear on another right-click.
+the reset at 57% opacity, disappear on clear, and reappear on another right-click.
 
 Both local fixtures passed in Safari 27.2 (8 marking checks and 35 settings
 checks). The flip check allows for floating-point differences in SVG transforms.

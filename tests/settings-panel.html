@@ -100,13 +100,21 @@
     check("Both surfaces use the existing defaults", find("#confirm-key").value === "Space" && !find("#keyboard-enabled").checked && find("#tick-frequency").value === "auto");
     const toolbarOpacity = toolbar.querySelector("#marking-opacity");
     check("Marking opacity starts at 60% in both settings", toolbarOpacity.value === "60" && find("#marking-opacity").value === "60");
-    toolbarOpacity.value = "43";
+    check("Both marking opacity sliders are limited to 50–90%", [toolbarOpacity, find("#marking-opacity")]
+      .every(input => input.min === "50" && input.max === "90"));
+    fixture.emit("sync", "markingOpacity", 0.37);
+    check("Both surfaces display the minimum for legacy low values", toolbarOpacity.value === "50" &&
+      find("#marking-opacity-value").value === "50%");
+    fixture.emit("sync", "markingOpacity", 1);
+    check("Both surfaces display the maximum for legacy high values", toolbarOpacity.value === "90" &&
+      find("#marking-opacity-value").value === "90%");
+    toolbarOpacity.value = "50";
     toolbarOpacity.dispatchEvent(new Event("change")); await tick();
-    check("Toolbar marking opacity syncs to the page", find("#marking-opacity-value").value === "43%");
-    find("#marking-opacity").value = "72";
+    check("Toolbar marking opacity syncs to the page", find("#marking-opacity-value").value === "50%");
+    find("#marking-opacity").value = "90";
     find("#marking-opacity").dispatchEvent(new Event("change")); await tick();
-    check("Page marking opacity syncs to the toolbar", toolbarOpacity.value === "72" &&
-      values.sync.markingOpacity === 0.72 && values.sync.arrowNumberPreferences === undefined);
+    check("Page marking opacity syncs to the toolbar", toolbarOpacity.value === "90" &&
+      values.sync.markingOpacity === 0.9 && values.sync.arrowNumberPreferences === undefined);
     toolbar.querySelector("#confirm-key").value = "Enter";
     toolbar.querySelector("#confirm-key").dispatchEvent(new Event("change")); await tick();
     check("Shortcut updates reach the page panel", find("#confirm-key").value === "Enter");

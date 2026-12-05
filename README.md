@@ -94,7 +94,7 @@ On boards that accept native right-click annotations, drawn arrows and highlight
 squares stay visible through moves and board flips. Repeat the same gesture to
 toggle a marking, or use **Clear markings** by that board. Markings are kept in
 memory for the current board session. **Marking opacity** controls both kinds of
-manual markings and defaults to 60%. It is shared between the toolbar popup
+manual markings from 50% to 90% and defaults to 60%. It is shared between the toolbar popup
 and floating settings.
 
 Confirmation offers Enter, Space, or Ctrl; cancellation offers Esc, Space, or

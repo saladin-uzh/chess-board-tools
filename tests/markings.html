@@ -100,14 +100,14 @@
     getComputedStyle(e2e4).visibility === "hidden" && getComputedStyle(nativeSvg.firstElementChild).visibility === "visible");
   e3.remove();
   e2e4.remove();
-  view.update(0.43);
+  view.update(0.63);
   const retained = first.querySelector(".chess-marking-squares rect");
   check("Marks survive native reset and opacity updates existing arrows and squares",
-    retained?.getAttribute("opacity") === "0.43" &&
-    first.querySelector(".chess-marking-arrows polygon")?.getAttribute("opacity") === "0.43" &&
+    retained?.getAttribute("opacity") === "0.63" &&
+    first.querySelector(".chess-marking-arrows polygon")?.getAttribute("opacity") === "0.63" &&
     ChessArrowBoard.read(first).length === 2);
   first.classList.add("flipped");
-  view.update(0.43);
+  view.update(0.63);
   const near = (actual, expected) => Math.abs(actual - expected) < 1e-6;
   check("Flip mirrors both marks without changing their coordinates",
     first.querySelector(".chess-marking-squares rect")?.getAttribute("x") === "37.5" &&
@@ -137,7 +137,7 @@
   });
   document.querySelector("#native-reset").addEventListener("click", () => {
     integrationBoard.querySelector(".highlight")?.remove();
-    setPreference("markingOpacity", 0.37);
+    setPreference("markingOpacity", 0.57);
   });
   document.title = "PASS — Markings";
 </script>

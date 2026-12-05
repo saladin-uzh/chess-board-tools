@@ -61,7 +61,7 @@
         <p class="status" id="arrow-save-status" role="status" aria-live="polite"></p>
         <label class="field settings-pair" for="marking-opacity">
           <span>Marking opacity <output id="marking-opacity-value" for="marking-opacity">60%</output></span>
-          <input id="marking-opacity" type="range" min="0" max="100" step="1" value="60" disabled>
+          <input id="marking-opacity" type="range" min="50" max="90" step="1" value="60" disabled>
         </label>
         <p class="status" id="marking-save-status" role="status" aria-live="polite"></p>
       </section>
