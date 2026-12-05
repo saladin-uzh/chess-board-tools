@@ -22,7 +22,9 @@
     if (!points || !rotation) return null;
 
     const [angle, x, y] = rotation.slice(1).map(Number);
-    const [x1, y1, x2, y2] = points.trim().split(/[\s,]+/, 4).map(Number);
+    const coordinates = points.trim().split(/[\s,]+/).map(Number);
+    const [x1, y1, x2, y2] = coordinates;
+    const [endX, endY] = coordinates.slice(-2);
     const length = Math.hypot(x2 - x1, y2 - y1);
     if (!Number.isFinite(angle) || !Number.isFinite(length) || !length) return null;
 
@@ -31,15 +33,19 @@
     const flipped = squareAt(SVG_BOARD, true, x, y) === from;
     if (!flipped && squareAt(SVG_BOARD, false, x, y) !== from) return null;
     const radians = angle * Math.PI / 180;
+    const cos = Math.cos(radians), sin = Math.sin(radians);
     const dx = (x2 - x1) / length, dy = (y2 - y1) / length;
+    const shaftX = (x1 + endX) / 2 - x, shaftY = (y1 + endY) / 2 - y;
     return { points, transform, x, y, flipped,
-      dx: dx * Math.cos(radians) - dy * Math.sin(radians),
-      dy: dx * Math.sin(radians) + dy * Math.cos(radians) };
+      tailX: x + shaftX * cos - shaftY * sin,
+      tailY: y + shaftX * sin + shaftY * cos,
+      dx: dx * cos - dy * sin, dy: dx * sin + dy * cos };
   }
 
   function orientArrow(arrow, flipped) {
     if (arrow.flipped === flipped) return arrow;
     return { ...arrow, x: 100 - arrow.x, y: 100 - arrow.y, dx: -arrow.dx, dy: -arrow.dy,
+      tailX: 100 - arrow.tailX, tailY: 100 - arrow.tailY,
       transform: `rotate(180 50 50) ${arrow.transform}` };
   }
 

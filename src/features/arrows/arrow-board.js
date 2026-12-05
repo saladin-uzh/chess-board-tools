@@ -1,5 +1,10 @@
 (() => {
   "use strict";
+  function opaqueColor(color) {
+    // The CSSOM serializes translucent sRGB colors using rgba().
+    return color.replace(/^rgba\(([^,]+),\s*([^,]+),\s*([^,]+),[^)]+\)$/, "rgb($1, $2, $3)");
+  }
+
   function read(board) {
     const svg = board.querySelector(":scope > svg.arrows");
     if (!svg) return [];
@@ -39,30 +44,36 @@
       const y = matrix.b * cx + matrix.d * cy + matrix.f - rect.top;
       if (![x, y].every(Number.isFinite) || x < 0 || y < 0 || x > rect.width || y > rect.height) return [];
       const next = shape.points.getItem(1);
+      const end = shape.points.getItem(shape.points.numberOfItems - 1);
+      const shaftX = (point.x + end.x) / 2, shaftY = (point.y + end.y) / 2;
+      const tailX = matrix.a * shaftX + matrix.c * shaftY + matrix.e - rect.left;
+      const tailY = matrix.b * shaftX + matrix.d * shaftY + matrix.f - rect.top;
       const vx = matrix.a * (next.x - point.x) + matrix.c * (next.y - point.y);
       const vy = matrix.b * (next.x - point.x) + matrix.d * (next.y - point.y);
       const length = Math.hypot(vx, vy);
       if (!Number.isFinite(length) || !length) return [];
-      return [{ x, y, dx: vx / length, dy: vy / length, color }];
+      return [{ x, y, tailX, tailY, dx: vx / length, dy: vy / length, color }];
     });
   }
   function number(arrows, width, height) {
     const counts = new Map();
     const occupied = [];
-    const radius = 14;
+    const radius = 16;
     return arrows.map(arrow => {
-      const ordinal = (counts.get(arrow.color) || 0) + 1;
-      counts.set(arrow.color, ordinal);
+      const color = opaqueColor(arrow.color);
+      const ordinal = (counts.get(color) || 0) + 1;
+      counts.set(color, ordinal);
+      const anchorX = arrow.tailX ?? arrow.x, anchorY = arrow.tailY ?? arrow.y;
       const dx = arrow.dx ?? 0, dy = arrow.dy ?? -1;
       const offsets = [[dx, dy], [-dy, dx], [dy, -dx], [-dx, -dy], [dx - dy, dy + dx], [dx + dy, dy - dx], [-dx - dy, -dy + dx], [-dx + dy, -dy - dx]];
       let place = null, best = null, bestDistance = -1;
       const step = radius * 1.6;
       const maxRing = 3;
-      for (let ring = 1; ring <= maxRing && !place; ring++) {
-        for (const [dx, dy] of offsets) {
+      for (let ring = 0; ring <= maxRing && !place; ring++) {
+        for (const [dx, dy] of ring ? offsets : [[0, 0]]) {
           const candidate = {
-            x: Math.max(radius, Math.min(width - radius, arrow.x + dx * step * ring)),
-            y: Math.max(radius, Math.min(height - radius, arrow.y + dy * step * ring)),
+            x: Math.max(radius, Math.min(width - radius, anchorX + dx * step * ring)),
+            y: Math.max(radius, Math.min(height - radius, anchorY + dy * step * ring)),
           };
           const distance = occupied.reduce((min, other) => Math.min(min, Math.hypot(candidate.x - other.x, candidate.y - other.y)), Infinity);
           if (distance > bestDistance) { best = candidate; bestDistance = distance; }
@@ -71,8 +82,8 @@
       }
       place ||= best;
       occupied.push(place);
-      return { ...place, anchorX: arrow.x, anchorY: arrow.y, color: arrow.color, ordinal, radius };
+      return { ...place, anchorX, anchorY, color, ordinal, radius };
     });
   }
-  globalThis.ChessArrowBoard = Object.freeze({ read, number });
+  globalThis.ChessArrowBoard = Object.freeze({ read, number, opaqueColor });
 })();

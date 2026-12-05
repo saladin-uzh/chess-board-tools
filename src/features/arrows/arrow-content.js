@@ -69,7 +69,7 @@
         badge.textContent = String(label.ordinal);
         badge.style.left = `${label.x}px`;
         badge.style.top = `${label.y}px`;
-        badge.style.borderColor = label.color;
+        badge.style.backgroundColor = label.color;
         const dx = label.x - label.anchorX, dy = label.y - label.anchorY;
         const distance = Math.hypot(dx, dy);
         if (distance <= label.radius * 2) return [badge];

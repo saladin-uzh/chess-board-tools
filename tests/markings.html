@@ -53,9 +53,9 @@
   }
 </script>
 <script src="../src/shared/settings.js"></script>
+<script src="../src/features/arrows/arrow-board.js"></script>
 <script src="../src/features/arrows/marking-board.js"></script>
 <script src="../src/features/arrows/marking-content.js"></script>
-<script src="../src/features/arrows/arrow-board.js"></script>
 <script src="../src/features/arrows/arrow-content.js"></script>
 <script>
   const sessions = new Map();
@@ -113,6 +113,7 @@
   const e2e4 = nativeSvg.firstElementChild.cloneNode();
   e2e4.id = "arrow-e2e4";
   e2e4.setAttribute("data-arrow", "e2e4");
+  e2e4.setAttribute("fill", "rgba(255, 170, 0, 0.8)");
   e2e4.setAttribute("transform", "rotate(0 56.25 81.25)");
   e2e4.setAttribute("points", "55,82 55,60 58,60 58,82");
   view.begin(pointer(first, 4, 6));
@@ -122,6 +123,14 @@
   check("Read one manual arrow and retain the simultaneous site arrow",
     firstArrows().length === 2 &&
     getComputedStyle(e2e4).visibility === "hidden" && getComputedStyle(nativeSvg.firstElementChild).visibility === "visible");
+  const renderedArrow = first.querySelector(".chess-marking-arrows polygon");
+  const renderStyle = getComputedStyle(renderedArrow);
+  check("Manual arrow uses an opaque fill, one opacity, and the requested outline",
+    renderStyle.fill === "rgb(255, 170, 0)" && renderStyle.opacity === "0.6" &&
+    renderStyle.stroke === "rgba(0, 0, 0, 0.145)" && parseFloat(renderStyle.strokeWidth) === 0.15 &&
+    renderStyle.vectorEffect === "non-scaling-stroke" &&
+    getComputedStyle(nativeSvg.firstElementChild).stroke === "none");
+
   const opposite = e2e4.cloneNode();
   opposite.removeAttribute("data-chess-manual-mark");
   opposite.id = "arrow-e4e2";
@@ -236,6 +245,15 @@
     integrationBoard.querySelector(".highlight")?.remove();
     setPreference("markingOpacity", 0.57);
   });
-  document.title = "PASS — Markings";
+  nativeSvg.firstElementChild.setAttribute("fill", "rgba(255, 170, 0, 0.8)");
+  setPreference("arrowNumberPreferences", { enabled: true });
+  requestAnimationFrame(() => {
+    const badge = first.querySelector(".chess-arrow-numbers span");
+    const style = badge && getComputedStyle(badge);
+    check("The rendered number has a solid matching fill at the start of the shaft",
+      style?.backgroundColor === "rgb(255, 170, 0)" && style.width === "32px" &&
+      near(parseFloat(badge.style.left), 20.8) && near(parseFloat(badge.style.top), 262.4));
+    document.title = "PASS — Markings";
+  });
 </script>
 </html>

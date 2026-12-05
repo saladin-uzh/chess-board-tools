@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const { Markings, nativeMarks, orientArrow, serviceSquares, squareAt } = globalThis.ChessBoardMarkings;
+  const { opaqueColor } = globalThis.ChessArrowBoard;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const MANUAL = "data-chess-manual-mark";
   const OWN_UI = ".chess-marking-layer, .chess-clear-markings";
@@ -12,14 +13,15 @@
   }
 
   function renderMark(mark, flipped) {
+    const fill = opaqueColor(mark.color);
     if (mark.arrow) {
       const { points, transform } = orientArrow(mark.arrow, flipped);
-      return svg("polygon", { "data-arrow": mark.notation, points, transform, fill: mark.color });
+      return svg("polygon", { "data-arrow": mark.notation, points, transform, fill });
     }
     const file = mark.notation.charCodeAt(0) - 97, rank = Number(mark.notation[1]) - 1;
     return svg("rect", {
       x: (flipped ? 7 - file : file) * 12.5, y: (flipped ? rank : 7 - rank) * 12.5,
-      width: 12.5, height: 12.5, fill: mark.color,
+      width: 12.5, height: 12.5, fill,
     });
   }
 
@@ -164,8 +166,9 @@
     numberedArrows(rect) {
       return [...this.marks.drawn.values()].flatMap(mark => {
         if (!mark.arrow) return [];
-        const { x, y, dx, dy } = orientArrow(mark.arrow, this.flipped);
-        return [{ x: x * rect.width / 100, y: y * rect.height / 100, dx, dy, color: mark.color }];
+        const { x, y, tailX, tailY, dx, dy } = orientArrow(mark.arrow, this.flipped);
+        return [{ x: x * rect.width / 100, y: y * rect.height / 100,
+          tailX: tailX * rect.width / 100, tailY: tailY * rect.height / 100, dx, dy, color: mark.color }];
       });
     }
 
