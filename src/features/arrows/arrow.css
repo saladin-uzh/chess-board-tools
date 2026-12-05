@@ -53,25 +53,27 @@ wc-chess-board:has(> .chess-fog-overlay) > .chess-marking-arrows {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 32px;
+  max-inline-size: 100%;
+  block-size: 24px;
+  margin-block-start: -2px;
   margin-inline: auto;
   padding: 0;
-  border: 1px solid #ffffff4d;
-  border-radius: 4px;
-  color: #fff;
-  background: #312e2b;
-  font: 600 18px/1 system-ui, sans-serif;
+  border: 0;
+  color: var(--color-icon-default, light-dark(#4d4a47, #b7b5b3));
+  background: transparent;
+  font: 600 16px/1 system-ui, sans-serif;
   cursor: pointer;
 }
 .chess-clear-markings:enabled:hover,
 .chess-clear-markings:focus-visible {
-  background: #514d48;
+  color: var(--color-text-default, light-dark(#312e2b, #fff));
 }
 .chess-clear-markings:focus-visible {
-  outline: 2px solid #81b64c;
-  outline-offset: 1px;
+  outline: 2px solid var(--color-text-brand, #81b64c);
+  outline-offset: -2px;
 }
 .chess-clear-markings:disabled {
   opacity: 0.5;
+  cursor: default;
 }

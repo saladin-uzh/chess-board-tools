@@ -5,7 +5,21 @@
 <link rel="stylesheet" href="../src/features/arrows/arrow.css">
 <style>
   wc-chess-board { position: relative; display: block; width: 320px; height: 320px; background: #879e61; }
-  .board-layout-controls { width: 32px; }
+  .board-layout-controls {
+    width: 32px;
+    --color-icon-default: rgb(211, 226, 215);
+  }
+  .fixture-board-icon {
+    display: block;
+    box-sizing: border-box;
+    width: 32px;
+    height: 24px;
+    margin: -2px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-icon-default);
+  }
   wc-chess-board > .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 </style>
 <h1>Marking persistence regression checks</h1>
@@ -18,7 +32,9 @@
       <polygon data-arrow="a2a4" points="5,82 5,60 8,60 8,82" transform="rotate(0 6.25 81.25)" fill="orange"/>
     </svg>
   </wc-chess-board>
-  <div class="board-layout-controls"></div>
+  <div class="board-layout-controls">
+    <button type="button" class="fixture-board-icon" aria-label="Board settings">⚙</button>
+  </div>
 </div>
 <div><wc-chess-board id="second"></wc-chess-board></div>
 <div><wc-chess-board id="integration" aria-label="Right-click test board"></wc-chess-board></div>
@@ -86,6 +102,11 @@
   check("The accessible Clear markings button fits the native controls column",
     clear.getAttribute("aria-label") === "Clear markings" &&
     buttonRect.width >= 24 && buttonRect.left >= controlsRect.left && buttonRect.right <= controlsRect.right);
+  const referenceIcon = clear.parentElement.querySelector(".fixture-board-icon");
+  const referenceStyle = getComputedStyle(referenceIcon), clearStyle = getComputedStyle(clear);
+  check("Clear markings follows the neighbouring control's dimensions and theme",
+    ["width", "height", "marginTop", "borderTopWidth", "backgroundColor", "color"]
+      .every(property => clearStyle[property] === referenceStyle[property]));
   const nativeSvg = first.querySelector("svg.arrows");
   const e2e4 = nativeSvg.firstElementChild.cloneNode();
   e2e4.setAttribute("data-arrow", "e2e4");
@@ -116,7 +137,7 @@
   square(second);
   other.end(pointer(second, 4, 5));
   other.update(opacity);
-  first.parentElement.querySelector("button").click();
+  clear.click();
   check("Clear affects only the current board and leaves site marks visible",
     !first.querySelector(".chess-marking-layer") && second.querySelector(".chess-marking-layer") &&
     first.querySelector(".growing-circle").style.opacity === "0.8" &&
