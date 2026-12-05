@@ -133,7 +133,7 @@
   const renderStyle = getComputedStyle(renderedArrow);
   check("Manual arrow uses an opaque fill, one opacity, and the requested outline",
     renderStyle.fill === "rgb(255, 170, 0)" && renderStyle.opacity === "0.6" &&
-    renderStyle.stroke === "rgba(0, 0, 0, 0.145)" && parseFloat(renderStyle.strokeWidth) === 0.15 &&
+    renderStyle.stroke === "rgba(0, 0, 0, 0.145)" && parseFloat(renderStyle.strokeWidth) === 1.5 &&
     renderStyle.vectorEffect === "non-scaling-stroke" &&
     getComputedStyle(nativeSvg.firstElementChild).stroke === "none");
 
@@ -268,6 +268,11 @@
     check("The rendered number has a solid matching fill at the start of the shaft",
       style?.backgroundColor === "rgb(255, 170, 0)" && style.width === "32px" &&
       near(parseFloat(badge.style.left), 20.8) && near(parseFloat(badge.style.top), 262.4));
+    const badgeRect = badge.getBoundingClientRect();
+    const boardRect = first.getBoundingClientRect();
+    check("The number is centered on its shaft anchor",
+      Math.abs(badgeRect.left + badgeRect.width / 2 - boardRect.left - parseFloat(badge.style.left)) < 0.05 &&
+      Math.abs(badgeRect.top + badgeRect.height / 2 - boardRect.top - parseFloat(badge.style.top)) < 0.05);
     document.title = "PASS — Markings";
   });
 </script>
