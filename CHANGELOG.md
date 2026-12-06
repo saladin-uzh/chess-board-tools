@@ -6,6 +6,7 @@
 - Prevent repeated injection from duplicating manual arrows, square markings and the Clear markings button.
 - Keep the last manual arrow when a quick left-click clears the board's native arrows before the next frame.
 - Keep mirrored manual arrows, such as b4–d3, when a board click clears native arrows.
+- Prevent duplicate turn cues and clock highlights when board assist runs again in the same page.
 
 ## 1.2.4
 
