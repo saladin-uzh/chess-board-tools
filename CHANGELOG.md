@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prevent Piece Vision Overlay from stacking when its content script runs again.
+
 ## 1.2.4
 
 - Match the floating settings panel more closely to Chess.com, with clearer keyboard focus and aligned section dividers.
