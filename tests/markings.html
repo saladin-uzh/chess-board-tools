@@ -247,6 +247,40 @@
   sessions.set(second, 2);
   other.update(opacity);
   check("A new game in the same board resets its state", !second.querySelector(".chess-marking-layer, button"));
+
+  const mirrored = e2e4.cloneNode();
+  mirrored.removeAttribute("data-chess-manual-mark");
+  mirrored.id = "arrow-b4d3";
+  mirrored.setAttribute("data-arrow", "b4d3");
+  mirrored.setAttribute("points", "17.5,60.75 17.5,78 28,78 28,82 20,82 20,60.75");
+  const mirrorTransform = "rotate(270 18.75 56.25) scale(-1, 1) translate(-37.5, 0)";
+  mirrored.setAttribute("transform", mirrorTransform);
+  const secondArrows = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  secondArrows.setAttribute("class", "arrows");
+  secondArrows.setAttribute("viewBox", "0 0 100 100");
+  second.append(secondArrows);
+  other.begin(pointer(second, 1, 4));
+  secondArrows.append(mirrored);
+  other.end(pointer(second, 3, 5));
+  other.update(opacity);
+  check("A mirrored b4d3 arrow is retained without modifying its native transform",
+    mirrored.hasAttribute("data-chess-manual-mark") && mirrored.getAttribute("transform") === mirrorTransform);
+  second.addEventListener("click", () => mirrored.remove(), { once: true });
+  second.click();
+  other.update(opacity);
+  const secondRect = second.getBoundingClientRect();
+  const [compound] = other.numberedArrows(secondRect);
+  const mirroredArrow = '.chess-marking-arrows polygon[data-arrow="b4d3"]';
+  check("A mirrored arrow survives native clearing and keeps its transformed badge anchor",
+    second.querySelector(mirroredArrow)?.getAttribute("transform") === mirrorTransform && near(compound?.tailX, 74.4) &&
+    near(compound?.tailY, 180) && near(compound?.dx, 1) && near(compound?.dy, 0));
+  second.classList.add("flipped");
+  other.update(opacity);
+  const [flippedCompound] = other.numberedArrows(secondRect);
+  check("A mirrored arrow and its badge remain aligned after a board flip",
+    second.querySelector(mirroredArrow)?.getAttribute("transform") === `rotate(180 50 50) ${mirrorTransform}` &&
+    near(flippedCompound?.tailX, 245.6) && near(flippedCompound?.tailY, 140) && near(flippedCompound?.dx, -1));
+
   const integrationBoard = document.querySelector("#integration");
   for (const board of [integrationBoard, document.querySelector("#integration-other")]) {
     board.addEventListener("contextmenu", event => event.preventDefault());

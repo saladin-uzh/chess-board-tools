@@ -81,7 +81,13 @@ test("a different native color replaces a retained mark", () => {
 test("native candidates reject last-move, selection and non-annotation arrows", () => {
   const highlight = { getAttribute: () => "highlight square-54", style: { opacity: "0.8", backgroundColor: "red" } };
   const lastMove = { ...highlight, style: { ...highlight.style, opacity: "0.5" } };
-  const arrow = { fill: "orange", getAttribute: name => ({ "data-arrow": "e2e4", points: "1,1 2,3 4,2", transform: "rotate(180 56.25 81.25)" })[name] };
+  const arrow = {
+    fill: "orange",
+    getAttribute: name => ({ "data-arrow": "e2e4", points: "1,1 2,3 4,2", transform: "rotate(180 56.25 81.25)" })[name],
+    transform: { baseVal: { numberOfItems: 1,
+      getItem: () => ({ matrix: { a: -1, b: 0, c: 0, d: -1, e: 112.5, f: 162.5 } }),
+    } },
+  };
   const board = { querySelectorAll: selector => {
     if (selector.includes(".highlight")) {
       assert.ok(selector.includes(":not(.growing-circle)"));

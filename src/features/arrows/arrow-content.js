@@ -131,10 +131,15 @@
     }
   }).catch(() => {});
   addEventListener("pointerdown", event => {
-    if (!event.isTrusted || event.button !== 2) return;
+    if (!event.isTrusted || (event.button !== 0 && event.button !== 2)) return;
     const board = event.target.closest?.("wc-chess-board");
     const view = markings.get(board);
     if (!view) return;
+    if (event.button === 0) {
+      // Chess.com can clear the native annotation before the scheduled frame.
+      view.finish(undefined, true);
+      return;
+    }
     gestureBoard = board;
     view.begin(event);
   }, true);

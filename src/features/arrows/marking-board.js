@@ -18,28 +18,35 @@
   function captureArrow(node, notation) {
     const points = node.getAttribute("points");
     const transform = node.getAttribute("transform");
-    const rotation = transform?.match(/^rotate\(\s*([-+\d.eE]+)[\s,]+([-+\d.eE]+)[\s,]+([-+\d.eE]+)\s*\)$/);
-    if (!points || !rotation) return null;
+    const rotation = transform?.match(/^rotate\(\s*[-+\d.eE]+[\s,]+([-+\d.eE]+)[\s,]+([-+\d.eE]+)\s*\)/);
+    const transforms = node.transform.baseVal;
+    if (!points || !rotation || !transforms.numberOfItems) return null;
 
-    const [angle, x, y] = rotation.slice(1).map(Number);
+    // Compose the SVG transforms in order without changing the native polygon.
+    let matrix = transforms.getItem(0).matrix;
+    for (let i = 1; i < transforms.numberOfItems; i++) {
+      matrix = matrix.multiply(transforms.getItem(i).matrix);
+    }
+    const { a, b, c, d, e, f } = matrix;
+    const [pivotX, pivotY] = rotation.slice(1).map(Number);
+    const x = a * pivotX + c * pivotY + e;
+    const y = b * pivotX + d * pivotY + f;
     const coordinates = points.trim().split(/[\s,]+/).map(Number);
     const [x1, y1, x2, y2] = coordinates;
     const [endX, endY] = coordinates.slice(-2);
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    if (!Number.isFinite(angle) || !Number.isFinite(length) || !length) return null;
+    const dx = a * (x2 - x1) + c * (y2 - y1);
+    const dy = b * (x2 - x1) + d * (y2 - y1);
+    const length = Math.hypot(dx, dy);
+    const shaftX = (x1 + endX) / 2, shaftY = (y1 + endY) / 2;
+    const tailX = a * shaftX + c * shaftY + e;
+    const tailY = b * shaftX + d * shaftY + f;
+    if (![x, y, tailX, tailY, length].every(Number.isFinite) || !length) return null;
 
     // The native pivot identifies the displayed source even while a flip is settling.
     const from = notation.slice(0, 2);
     const flipped = squareAt(SVG_BOARD, true, x, y) === from;
     if (!flipped && squareAt(SVG_BOARD, false, x, y) !== from) return null;
-    const radians = angle * Math.PI / 180;
-    const cos = Math.cos(radians), sin = Math.sin(radians);
-    const dx = (x2 - x1) / length, dy = (y2 - y1) / length;
-    const shaftX = (x1 + endX) / 2 - x, shaftY = (y1 + endY) / 2 - y;
-    return { points, transform, x, y, flipped,
-      tailX: x + shaftX * cos - shaftY * sin,
-      tailY: y + shaftX * sin + shaftY * cos,
-      dx: dx * cos - dy * sin, dy: dx * sin + dy * cos };
+    return { points, transform, x, y, flipped, tailX, tailY, dx: dx / length, dy: dy / length };
   }
 
   function orientArrow(arrow, flipped) {
