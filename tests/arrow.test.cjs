@@ -137,3 +137,13 @@ test("arrow observer ignores writes inside its overlays and restores removed bad
   observer.fn([{ target: board, type: "childList", addedNodes: [fog, {}], removedNodes: [] }]);
   assert.equal(frames.size, 1);
 });
+
+test("number text contrasts with light and dark arrow fills", () => {
+  const arrows = [
+    { x: 100, y: 100, color: "rgba(255, 170, 0, 0.8)" },
+    { x: 200, y: 200, color: "rgb(0, 50, 100)" },
+  ];
+  const [light, dark] = context.ChessArrowBoard.number(arrows, 400, 400);
+  assert.equal(light.textColor, "#000");
+  assert.equal(dark.textColor, "#fff");
+});

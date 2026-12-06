@@ -212,14 +212,25 @@
   labels.remove();
   promotion.remove();
   other.begin(pointer(second, 4, 5));
-  square(second);
+  const original = square(second);
   other.end(pointer(second, 4, 5));
   other.update(opacity);
+  const replacementSquare = original.cloneNode();
+  replacementSquare.removeAttribute("data-chess-manual-mark");
+  original.replaceWith(replacementSquare);
+  other.update(opacity);
+  check("A native replacement does not duplicate a confirmed manual square",
+    getComputedStyle(replacementSquare).visibility === "hidden" &&
+    second.querySelector(".chess-marking-squares rect"));
   clear.click();
   check("Clear affects only the current board and leaves site marks visible",
     !first.querySelector(".chess-marking-layer") && second.querySelector(".chess-marking-layer") &&
     first.querySelector(".growing-circle").style.opacity === "0.8" &&
     first.querySelector(".square-52").style.opacity === "0.5" && firstArrows().length === 1);
+  other.clear();
+  check("Clearing a redrawn square leaves no visible manual mark",
+    !second.querySelector(".chess-marking-squares") &&
+    getComputedStyle(replacementSquare).visibility === "hidden");
   const checkFX = document.createElement("div");
   checkFX.className = "vfx vfx-king-check-square square-53";
   second.append(checkFX);
@@ -266,7 +277,7 @@
     const badge = first.querySelector(".chess-arrow-numbers span");
     const style = badge && getComputedStyle(badge);
     check("The rendered number has a solid matching fill at the start of the shaft",
-      style?.backgroundColor === "rgb(255, 170, 0)" && style.width === "32px" &&
+      style?.backgroundColor === "rgb(255, 170, 0)" && style.color === "rgb(0, 0, 0)" && style.width === "32px" &&
       near(parseFloat(badge.style.left), 20.8) && near(parseFloat(badge.style.top), 262.4));
     const badgeRect = badge.getBoundingClientRect();
     const boardRect = first.getBoundingClientRect();

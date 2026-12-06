@@ -17,7 +17,6 @@
   transform: translate(-50%, -50%);
   color: #fff;
   font: 700 13px/1 system-ui, sans-serif;
-  text-shadow: 0 1px 1px #0008;
   box-shadow: 0 0 0 1px #00000025;
   pointer-events: none !important;
 }

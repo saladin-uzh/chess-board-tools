@@ -5,6 +5,17 @@
     return color.replace(/^rgba\(([^,]+),\s*([^,]+),\s*([^,]+),[^)]+\)$/, "rgb($1, $2, $3)");
   }
 
+  function contrastingText(color) {
+    const rgb = color.match(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/);
+    if (!rgb) return "#fff";
+    const [red, green, blue] = rgb.slice(1).map(value => {
+      const channel = Number(value) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    return luminance > Math.sqrt(1.05 * 0.05) - 0.05 ? "#000" : "#fff";
+  }
+
   function read(board) {
     const svg = board.querySelector(":scope > svg.arrows");
     if (!svg) return [];
@@ -82,7 +93,7 @@
       }
       place ||= best;
       occupied.push(place);
-      return { ...place, anchorX, anchorY, color, ordinal, radius };
+      return { ...place, anchorX, anchorY, color, textColor: contrastingText(color), ordinal, radius };
     });
   }
   globalThis.ChessArrowBoard = Object.freeze({ read, number, opaqueColor });

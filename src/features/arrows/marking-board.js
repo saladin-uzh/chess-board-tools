@@ -114,11 +114,12 @@
       const currentNodes = new Set(current.map(mark => mark.node));
       for (const previous of this.native.values()) {
         if (currentNodes.has(previous.node)) continue;
-        // Chess.com can replace its native polygon during a flip. Transfer ownership
-        // only when the replacement retains the confirmed annotation's native ID.
         const id = previous.node.id;
-        if (!id || id !== `arrow-${previous.notation}`) continue;
-        const replacements = current.filter(mark => mark.node.id === id && sameMark(mark, previous));
+        // Arrows have a native ID. Squares can be matched by their existing
+        // manual-candidate signature once the confirmed node is detached.
+        if (previous.arrow ? id !== `arrow-${previous.notation}` : previous.node.isConnected) continue;
+        const replacements = current.filter(mark => sameMark(mark, previous) &&
+          (previous.arrow ? mark.node.id === id : !mark.arrow));
         if (replacements.length === 1 && !owned.includes(replacements[0])) owned.push(replacements[0]);
       }
       this.native = new Map(owned.map(mark => [mark.node, mark]));

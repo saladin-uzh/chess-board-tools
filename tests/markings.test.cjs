@@ -103,3 +103,24 @@ test("mark opacity defaults to 60% and clamps legacy slider values", () => {
   assert.equal(normalizeMarkingOpacity(0.9), 0.9);
   assert.equal(normalizeMarkingOpacity(1), 0.9);
 });
+
+test("ownership follows a unique replacement of a confirmed manual square through clear", () => {
+  const marks = new Markings();
+  const original = mark("e4", "red");
+  marks.finish([], [original]);
+  const replacement = mark("e4", "red");
+
+  marks.clear();
+  marks.prune([replacement]);
+  assert.equal(marks.owns(replacement), true);
+  assert.equal(marks.owns(original), false);
+  assert.equal(marks.drawn.size, 0);
+});
+
+test("ambiguous square replacements do not gain ownership", () => {
+  const marks = new Markings();
+  marks.finish([], [mark("e4", "red")]);
+  const candidates = [mark("e4", "red"), mark("e4", "red")];
+  marks.prune(candidates);
+  assert.equal(candidates.some(candidate => marks.owns(candidate)), false);
+});
