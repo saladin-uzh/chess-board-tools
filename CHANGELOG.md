@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- Prevent Piece Vision Overlay from stacking when its content script runs again.
-- Prevent repeated injection from duplicating manual arrows, square markings and the Clear markings button.
-- Keep the last manual arrow when a quick left-click clears the board's native arrows before the next frame.
-- Keep mirrored manual arrows, such as b4–d3, when a board click clears native arrows.
-- Prevent duplicate turn cues and clock highlights when board assist runs again in the same page.
+## 1.2.5
+
+- Keep manually drawn arrows and highlighted squares visible through moves and board flips on boards that support right-click annotations.
+- Adjust marking opacity in either settings panel. Clear markings on one board or across the current tab.
+- Prevent duplicate fog layers, manual arrows, square markings, **Clear markings** buttons, turn cues and clock highlights when board helpers initialize more than once.
+- Preserve mirrored arrows such as b4–d3 and keep manual arrows when a quick left-click clears the native layer or occurs before Chess.com finishes drawing the arrow.
 
 ## 1.2.4
 
