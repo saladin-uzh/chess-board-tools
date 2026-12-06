@@ -281,6 +281,19 @@
     second.querySelector(mirroredArrow)?.getAttribute("transform") === `rotate(180 50 50) ${mirrorTransform}` &&
     near(flippedCompound?.tailX, 245.6) && near(flippedCompound?.tailY, 140) && near(flippedCompound?.dx, -1));
 
+  second.classList.remove("flipped");
+  const delayedArrow = e2e4.cloneNode();
+  delayedArrow.removeAttribute("data-chess-manual-mark");
+  other.begin(pointer(second, 4, 6));
+  other.end(pointer(second, 4, 4));
+  other.update(opacity);
+  other.capturePendingMark();
+  secondArrows.append(delayedArrow);
+  other.update(opacity);
+  check("An early left-click capture leaves the scheduled retry available for a delayed arrow",
+    delayedArrow.hasAttribute("data-chess-manual-mark") &&
+    Boolean(second.querySelector('.chess-marking-arrows polygon[data-arrow="e2e4"]')));
+
   const integrationBoard = document.querySelector("#integration");
   for (const board of [integrationBoard, document.querySelector("#integration-other")]) {
     board.addEventListener("contextmenu", event => event.preventDefault());

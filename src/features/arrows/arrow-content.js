@@ -137,7 +137,7 @@
     if (!view) return;
     if (event.button === 0) {
       // Chess.com can clear the native annotation before the scheduled frame.
-      view.finish(undefined, true);
+      view.capturePendingMark();
       return;
     }
     gestureBoard = board;

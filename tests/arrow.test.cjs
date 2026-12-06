@@ -110,7 +110,7 @@ function arrowController() {
   const observers = [], frames = new Map();
   const pointerDown = [];
   const startedGestures = [];
-  const finishedGestures = [];
+  let captureAttempts = 0;
   let id = 0;
   const board = { getBoundingClientRect: () => ({ width: 800, height: 800 }), querySelector: () => null };
   const ctx = vm.createContext({
@@ -124,7 +124,7 @@ function arrowController() {
     ChessBoardMarkingView: {
       BoardMarkingView: class {
         begin(event) { startedGestures.push(event); }
-        finish(current, final) { finishedGestures.push({ current, final }); }
+        capturePendingMark() { captureAttempts++; }
         update() {}
         layersDetached() { return false; }
         numberedArrows() { return []; }
@@ -137,7 +137,7 @@ function arrowController() {
   const reinject = () => run("src/features/arrows/arrow-content.js");
   run("src/shared/settings.js");
   reinject();
-  return { board, observers, frames, pointerDown, startedGestures, finishedGestures, reinject };
+  return { board, observers, frames, pointerDown, startedGestures, get captureAttempts() { return captureAttempts; }, reinject };
 }
 
 test("reinjecting arrow content leaves one board controller handling manual gestures", async () => {
@@ -153,8 +153,9 @@ test("reinjecting arrow content leaves one board controller handling manual gest
   assert.equal(startedGestures.length, 1);
 });
 
-test("left pointerdown settles the pending annotation before the board clears native arrows", async () => {
-  const { board, frames, pointerDown, startedGestures, finishedGestures } = arrowController();
+test("left pointerdown tries to capture a pending annotation before the board clears native arrows", async () => {
+  const app = arrowController();
+  const { board, frames, pointerDown, startedGestures } = app;
   await new Promise(resolve => setImmediate(resolve));
   const [frame] = frames.values();
   frames.clear();
@@ -162,7 +163,7 @@ test("left pointerdown settles the pending annotation before the board clears na
 
   const event = { isTrusted: true, button: 0, target: { closest: () => board } };
   for (const listener of pointerDown) listener(event);
-  assert.deepEqual(finishedGestures, [{ current: undefined, final: true }]);
+  assert.equal(app.captureAttempts, 1);
   assert.equal(startedGestures.length, 0);
 });
 
