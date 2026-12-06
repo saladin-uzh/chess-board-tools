@@ -70,7 +70,7 @@
       this.schedule();
     }
 
-    finish(current, final = false) {
+    capturePendingMark(current) {
       if (!this.pending) return;
       this.readSession();
       if (!this.pending) return;
@@ -79,7 +79,14 @@
       if (this.marks.finish(matches(before), matches(current ?? nativeMarks(this.board)))) {
         this.dirty = true;
         this.confirmed = true;
-      } else if (!final && !this.pending.retried) {
+        this.pending = null;
+      }
+    }
+
+    finish(current, final = false) {
+      this.capturePendingMark(current);
+      if (!this.pending) return;
+      if (!final && !this.pending.retried) {
         // The site can commit its right-button redraw in the next frame.
         this.pending.retried = true;
         this.schedule();
