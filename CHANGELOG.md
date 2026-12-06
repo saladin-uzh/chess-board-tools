@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Prevent Piece Vision Overlay from stacking when its content script runs again.
+- Prevent repeated injection from duplicating manual arrows, square markings and the Clear markings button.
+
 ## 1.2.4
 
 - Match the floating settings panel more closely to Chess.com, with clearer keyboard focus and aligned section dividers.
