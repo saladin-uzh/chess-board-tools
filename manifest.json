@@ -91,6 +91,8 @@
       "js": [
         "src/shared/settings.js",
         "src/features/arrows/arrow-board.js",
+        "src/features/arrows/marking-board.js",
+        "src/features/arrows/marking-content.js",
         "src/features/arrows/arrow-content.js"
       ],
       "css": [

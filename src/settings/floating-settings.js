@@ -18,14 +18,14 @@
       outline: 3px solid var(--color-text-brand, #81b64c); outline-offset: 2px; }
     .launcher, .panel { pointer-events: auto; color: var(--color-text-default, light-dark(#25303b, #f0f3f6));
       background: var(--color-bg-opaque, light-dark(#fff, #262421)); }
-    .launcher { position: absolute; bottom: 24px; left: calc(var(--navWidth, 56px) + 24px); width: 32px; height: 32px;
+    .launcher { position: absolute; bottom: 24px; left: calc(var(--navWidth, 56px) + 12px); width: 32px; height: 32px;
       padding: 0; border: 1px solid var(--color-text-brand, #81b64c); border-radius: 50%; box-shadow: 0 2px 8px #0003; }
     .launcher img, .launcher canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
     @media (max-width: 768px) {
       .launcher { bottom: calc(100vh - 32px - 12px);
-        left: min(calc(var(--navWidth, 154px) + 24px), max(0px, calc(100% - 44px))); }
+        left: min(calc(var(--navWidth, 154px) + 12px), max(0px, calc(100% - 44px))); }
     }
-    .panel { position: absolute; display: flex; flex-direction: column; border: 1px solid #8883; border-radius: 8px;
+    .panel { position: absolute; display: flex; flex-direction: column; border: 1px solid #81b64c; border-radius: 8px;
       box-shadow: 0 8px 30px #0005; overflow: hidden; }
     .header { display: flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 8px; background: #0003; }
     .header button:focus-visible { outline-color: currentColor; }
@@ -33,12 +33,12 @@
       border: 0; padding: 4px; background: none; color: inherit; }
     .mark { width: 24px; height: 24px; margin-right: 6px; vertical-align: middle; border-radius: 4px; }
     .close { border: 0; background: none; color: inherit; padding: 4px 8px; font-size: 20px; }
-    .content { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+    .content { flex: 1; min-height: 0; overflow: auto; padding: 8px 2px 8px 12px; overscroll-behavior: contain; scrollbar-gutter: stable; }
     p { margin: 0; font-size: 12px; }
     h2 { margin: 0; font-size: 15px; }
     .settings, .assist-settings, .player-settings, .fog-settings, .arrow-settings { display: grid; gap: 4px; }
     .assist-settings, .player-settings, .fog-settings, .arrow-settings, .assist-settings > label[for="ticking-enabled"] {
-      border-top: 1px solid #8886; margin-top: 6px; padding-top: 8px; }
+      border-top: 1px solid #81b64c; margin-top: 6px; padding-top: 8px; }
     .field { display: grid; gap: 4px; font-weight: 600; }
     .fog-toggle { display: flex; align-items: center; justify-content: space-between; }
     select { width: 100%; min-height: 32px; border: 1px solid #888; border-radius: 6px; padding: 4px;
@@ -46,6 +46,8 @@
     option { color: var(--color-text-default, light-dark(#25303b, #f0f3f6)); background: var(--color-bg-opaque, light-dark(#fff, #262421)); }
     input { accent-color: var(--color-text-brand, #81b64c); }
     input[type=range] { width: 100%; }
+    #clear-markings-in-tab { justify-self: start; padding: 4px 8px; border: 1px solid #888; border-radius: 6px;
+      color: inherit; background: var(--color-bg-input, light-dark(#f3f5f7, #34312e)); }
     .status:empty { display: none; }
     .status:not(:empty), #fog-board-status { padding: 4px 6px; border-left: 3px solid light-dark(#a32323, #ff9992);
       background: light-dark(#fbe9e8, #493130); border-radius: 2px; }
@@ -56,8 +58,8 @@
     .status:not(:empty) { font-weight: 600; }
     .status--error { color: light-dark(#b42318, #ffb4ab); }
     .status--success { color: light-dark(#137333, #8ddb9f); }
-    .footer-divider { flex-shrink: 0; padding-inline: 12px; overflow: hidden; scrollbar-gutter: stable; }
-    .footer-divider::before { content: ""; display: block; height: 1px; background: #8886; }
+    .footer-divider { flex-shrink: 0; padding-inline: 12px 0; overflow: hidden; scrollbar-gutter: stable; }
+    .footer-divider::before { content: ""; display: block; height: 1px; background: #81b64c; }
     .footer { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 8px; font-size: 11px; }
     .resize { touch-action: none; cursor: nwse-resize; border: 0; background: none; color: inherit;
       min-width: 28px; min-height: 28px; }
@@ -204,6 +206,7 @@
     resize = root.querySelector(".resize");
     refreshStatus = globalThis.ChessSettingsView.mount(root.querySelector(".content"), {
       manageSuccessStatus: true,
+      clearMarkings: () => globalThis.ChessMarkingActions?.clearTab(),
       readBoardStatus: () => ({ status: globalThis.ChessFogStatus?.read() || "Overlay unavailable. Reload this tab after updating the extension." }),
       subscribeBoardStatus: listener => globalThis.ChessFogStatus?.subscribe(listener),
     });
@@ -245,7 +248,7 @@
         statusTimers.delete(status);
         fadingStatuses.get(status)?.cancel();
         fadingStatuses.delete(status);
-        if (status.textContent === "Saved.") status.dataset.kind = "success";
+        if (status.textContent === "Saved." || (status.id === "clear-markings-feedback" && !status.textContent.startsWith("Could not"))) status.dataset.kind = "success";
         else delete status.dataset.kind;
         if (status.textContent !== "Saved.") continue;
         statusTimers.set(status, setTimeout(() => {

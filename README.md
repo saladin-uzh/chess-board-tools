@@ -90,6 +90,16 @@ Chess.com tabs after updating the extension to make this panel available.
 has its own sequence, which is recalculated when arrows change. The option is
 off by default and saved with Chrome Sync. Square highlights are not numbered.
 
+On boards that accept native right-click annotations, drawn arrows and highlighted
+squares stay visible through moves and board flips. Repeat the same gesture to
+toggle a marking, or use **Clear markings** by that board. In the popup or the
+floating settings, **Clear markings in this tab** clears all boards in that tab.
+A native Chess.com
+highlight on the same square clears its manual highlight. Markings are kept in
+memory for the current board session. **Marking opacity** controls both kinds of
+manual markings from 50% to 90% and defaults to 60%. It is shared between the toolbar popup
+and floating settings.
+
 Confirmation offers Enter, Space, or Ctrl; cancellation offers Esc, Space, or
 Ctrl. Defaults are Space and Esc, and the two actions require different keys.
 Previously saved unsupported keys fall back to defaults.

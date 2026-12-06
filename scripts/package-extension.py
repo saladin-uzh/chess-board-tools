@@ -52,6 +52,9 @@ FILES = (
 )
 
 
+MARKING_FILES = ("src/features/arrows/marking-board.js", "src/features/arrows/marking-content.js")
+
+
 def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args])
 
@@ -114,6 +117,8 @@ def main():
         commit = git("rev-parse", f"{args.ref}^{{commit}}").decode().strip()
         subprocess.run(["git", "-C", str(ROOT), "verify-commit", commit], check=True)
         tagged_manifest = json.loads(git("show", f"{commit}:manifest.json"))
+        if any(MARKING_FILES[0] in script.get("js", []) for script in tagged_manifest["content_scripts"]):
+            files_to_package += MARKING_FILES
         if tagged_manifest["action"]["default_popup"] == "popup.html":
             files_to_package = tuple(
                 PurePosixPath(name).name if name.startswith("src/") else name for name in FILES
@@ -121,7 +126,8 @@ def main():
         files = {name: git("show", f"{commit}:{name}") for name in files_to_package}
     else:
         commit = git("rev-parse", "HEAD").decode().strip()
-        files = {name: (ROOT / name).read_bytes() for name in FILES}
+        files_to_package += MARKING_FILES
+        files = {name: (ROOT / name).read_bytes() for name in files_to_package}
     manifest = validate(files)
     if args.ref and args.ref != f"v{manifest['version']}":
         raise ValueError("Tag does not match manifest version")

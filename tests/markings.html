@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Marking persistence regression checks</title>
+<link rel="stylesheet" href="../src/features/arrows/arrow.css">
+<link rel="stylesheet" href="../src/features/piece-vision/fog.css">
+<style>
+  wc-chess-board { position: relative; display: block; width: 320px; height: 320px; background: #879e61; }
+  .board-layout-controls {
+    width: 32px;
+    --color-icon-default: rgb(211, 226, 215);
+  }
+  .fixture-board-icon {
+    display: block;
+    box-sizing: border-box;
+    width: 32px;
+    height: 24px;
+    margin: -2px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-icon-default);
+  }
+  wc-chess-board > .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+</style>
+<h1>Marking persistence regression checks</h1>
+<ol id="results"></ol>
+<div>
+  <wc-chess-board id="first">
+    <div class="highlight square-52" style="opacity: 0.5; background-color: green"></div>
+    <div class="highlight growing-circle square-52" style="opacity: 0.8; background-color: blue"></div>
+    <svg class="arrows" viewBox="0 0 100 100">
+      <polygon data-arrow="a2a4" points="5,82 5,60 8,60 8,82" transform="rotate(0 6.25 81.25)" fill="orange"/>
+    </svg>
+  </wc-chess-board>
+  <div class="board-layout-controls">
+    <button type="button" class="fixture-board-icon" aria-label="Board settings">⚙</button>
+  </div>
+</div>
+<div><wc-chess-board id="second"></wc-chess-board></div>
+<div><wc-chess-board id="integration" aria-label="Right-click test board"></wc-chess-board></div>
+<button type="button" id="native-reset">Simulate native reset</button>
+<div><wc-chess-board id="integration-other" aria-label="Second test board">
+  <div class="highlight square-52" style="opacity: 0.5; background-color: green"></div>
+</wc-chess-board></div>
+<button type="button" id="tab-clear">Simulate popup clearing current tab</button>
+<output id="tab-clear-result"></output>
+<script>
+  const sync = {};
+  const listeners = [], messageListeners = [];
+  window.chrome = {
+    runtime: { id: "fixture-extension", onMessage: { addListener: listener => messageListeners.push(listener) },
+      sendMessage: async ({ key }) => ({ ok: true, value: sync[key] }) },
+    storage: { onChanged: { addListener: listener => listeners.push(listener) } },
+  };
+  function setPreference(key, value) {
+    sync[key] = value;
+    for (const listener of listeners) listener({ [key]: { newValue: value } }, "sync");
+  }
+</script>
+<script src="../src/shared/settings.js"></script>
+<script src="../src/features/arrows/arrow-board.js"></script>
+<script src="../src/features/arrows/marking-board.js"></script>
+<script src="../src/features/arrows/marking-content.js"></script>
+<script src="../src/features/arrows/arrow-content.js"></script>
+<script>
+  const sessions = new Map();
+  window.ChessBoardAssist = {
+    readCoordinates: board => ({ session: sessions.get(board) ?? 1, flipped: board.classList.contains("flipped") }),
+  };
+  const first = document.querySelector("#first");
+  const second = document.querySelector("#second");
+  const view = new ChessBoardMarkingView.BoardMarkingView(first, () => {});
+  const other = new ChessBoardMarkingView.BoardMarkingView(second, () => {});
+  const firstArrows = () => [...ChessArrowBoard.read(first), ...view.numberedArrows(first.getBoundingClientRect())];
+  const results = document.querySelector("#results");
+
+  function check(name, pass) {
+    const li = document.createElement("li");
+    li.textContent = `${pass ? "PASS" : "FAIL"} — ${name}`;
+    results.append(li);
+    if (!pass) { document.title = "FAIL — Markings"; throw new Error(name); }
+  }
+
+  function pointer(board, column, row) {
+    const rect = board.getBoundingClientRect();
+    return { clientX: rect.left + (column + 0.5) * rect.width / 8,
+      clientY: rect.top + (row + 0.5) * rect.height / 8, pointerId: 1 };
+  }
+
+  function square(board) {
+    const el = document.createElement("div");
+    el.className = "highlight square-53";
+    Object.assign(el.style, { backgroundColor: "red", opacity: "0.8" });
+    board.prepend(el);
+    return el;
+  }
+
+  const opacity = ChessConfirmMoveSettings.normalizeMarkingOpacity(null);
+  check("No clear control before a supported native gesture", !document.querySelector(".chess-clear-markings"));
+  view.begin(pointer(first, 4, 5));
+  const e3 = square(first);
+  view.end(pointer(first, 4, 5));
+  view.update(opacity);
+  check("Confirmed manual square has 60% opacity and no duplicate native rendering",
+    first.querySelector(".chess-marking-squares rect")?.getAttribute("opacity") === "0.6" &&
+    getComputedStyle(e3).visibility === "hidden");
+  const clear = first.parentElement.querySelector(".chess-clear-markings");
+  const buttonRect = clear.getBoundingClientRect(), controlsRect = clear.parentElement.getBoundingClientRect();
+  check("The accessible Clear markings button fits the native controls column",
+    clear.getAttribute("aria-label") === "Clear markings" &&
+    buttonRect.width >= 24 && buttonRect.left >= controlsRect.left && buttonRect.right <= controlsRect.right);
+  const referenceIcon = clear.parentElement.querySelector(".fixture-board-icon");
+  const referenceStyle = getComputedStyle(referenceIcon), clearStyle = getComputedStyle(clear);
+  check("Clear markings follows the neighbouring control's dimensions and theme",
+    ["width", "height", "marginTop", "borderTopWidth", "backgroundColor", "color"]
+      .every(property => clearStyle[property] === referenceStyle[property]));
+  const nativeSvg = first.querySelector("svg.arrows");
+  const e2e4 = nativeSvg.firstElementChild.cloneNode();
+  e2e4.id = "arrow-e2e4";
+  e2e4.setAttribute("data-arrow", "e2e4");
+  e2e4.setAttribute("fill", "rgba(255, 170, 0, 0.8)");
+  e2e4.setAttribute("transform", "rotate(0 56.25 81.25)");
+  e2e4.setAttribute("points", "55,82 55,60 58,60 58,82");
+  view.begin(pointer(first, 4, 6));
+  nativeSvg.append(e2e4);
+  view.end(pointer(first, 4, 4));
+  view.update(opacity);
+  check("Read one manual arrow and retain the simultaneous site arrow",
+    firstArrows().length === 2 &&
+    getComputedStyle(e2e4).visibility === "hidden" && getComputedStyle(nativeSvg.firstElementChild).visibility === "visible");
+  const renderedArrow = first.querySelector(".chess-marking-arrows polygon");
+  const renderStyle = getComputedStyle(renderedArrow);
+  check("Manual arrow uses an opaque fill, one opacity, and the requested outline",
+    renderStyle.fill === "rgb(255, 170, 0)" && renderStyle.opacity === "0.6" &&
+    renderStyle.stroke === "rgba(0, 0, 0, 0.145)" && parseFloat(renderStyle.strokeWidth) === 1.5 &&
+    renderStyle.vectorEffect === "non-scaling-stroke" &&
+    getComputedStyle(nativeSvg.firstElementChild).stroke === "none");
+
+  const opposite = e2e4.cloneNode();
+  opposite.removeAttribute("data-chess-manual-mark");
+  opposite.id = "arrow-e4e2";
+  opposite.setAttribute("data-arrow", "e4e2");
+  opposite.setAttribute("transform", "rotate(180 56.25 56.25)");
+  opposite.setAttribute("points", "55,57 55,35 58,35 58,57");
+  view.begin(pointer(first, 4, 4));
+  nativeSvg.append(opposite);
+  view.end(pointer(first, 4, 6));
+  view.update(opacity);
+
+  const replacement = e2e4.cloneNode();
+  replacement.removeAttribute("data-chess-manual-mark");
+  e2e4.replaceWith(replacement);
+  view.update(opacity);
+  check("Replacing a confirmed native arrow does not duplicate it or its badge",
+    getComputedStyle(replacement).visibility === "hidden" && firstArrows().length === 3);
+
+  // Model Chess.com's redraw after an ordinary board click.
+  first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  e3.remove();
+  replacement.remove();
+  opposite.remove();
+  view.update(0.63);
+  const retained = first.querySelector(".chess-marking-squares rect");
+  check("Marks survive native reset and opacity updates existing arrows and squares",
+    retained?.getAttribute("opacity") === "0.63" &&
+    first.querySelector(".chess-marking-arrows polygon")?.getAttribute("opacity") === "0.63" &&
+    firstArrows().length === 3);
+  const near = (actual, expected) => Math.abs(actual - expected) < 1e-6;
+  const arrowLayer = first.querySelector(".chess-marking-arrows");
+  let flipsMatch = true;
+  for (const flipped of [true, false, true, false, true]) {
+    first.classList.toggle("flipped", flipped);
+    history.replaceState(null, "", flipped ? "#flipped" : "#unflipped");
+    view.update(0.63);
+    const retainedArrows = view.numberedArrows(first.getBoundingClientRect());
+    const directions = flipped ? [1, -1] : [-1, 1];
+    const expectY = flipped ? [60, 140] : [260, 180];
+    flipsMatch &&= arrowLayer === first.querySelector(".chess-marking-arrows") &&
+      arrowLayer.querySelectorAll("polygon").length === 2 && retainedArrows.length === 2 &&
+      retainedArrows.every((arrow, index) =>
+        near(arrow.x, flipped ? 140 : 180) && near(arrow.y, expectY[index]) &&
+        near(arrow.dy, directions[index]));
+  }
+  check("Opposite arrows and their labels stay aligned through repeated flips", flipsMatch &&
+    first.querySelector(".chess-marking-squares rect")?.getAttribute("x") === "37.5");
+  arrowLayer.remove();
+  view.update(0.63);
+  check("A native redraw that removes an extension layer does not lose its arrows",
+    arrowLayer.parentElement === first && firstArrows().length === 3);
+  const lastMove = first.querySelector(".square-52");
+  lastMove.className = "highlight square-53";
+  view.update(0.63);
+  check("Last-move highlighting removes an overlapping manual square",
+    !first.querySelector(".chess-marking-squares rect") &&
+    first.querySelector(".chess-marking-arrows polygon") && getComputedStyle(lastMove).visibility === "visible");
+  lastMove.className = "highlight square-52";
+  view.update(0.63);
+  check("An expired native highlight does not restore the manual square", !first.querySelector(".chess-marking-squares"));
+  const fog = document.createElement("div"), labels = document.createElement("div"), promotion = document.createElement("div");
+  fog.className = "chess-fog-overlay";
+  labels.className = "chess-arrow-numbers";
+  promotion.className = "promotion-window--visible";
+  first.append(labels, fog, promotion);
+  first.classList.remove("flipped");
+  view.update(0.63);
+  const layer = element => Number(getComputedStyle(element).zIndex);
+  check("Labels stay above arrows and below promotion with fog active",
+    layer(fog) < layer(first.querySelector(".chess-marking-arrows")) &&
+    layer(first.querySelector(".chess-marking-arrows")) < layer(labels) && layer(labels) < layer(promotion));
+  fog.remove();
+  labels.remove();
+  promotion.remove();
+  other.begin(pointer(second, 4, 5));
+  const original = square(second);
+  other.end(pointer(second, 4, 5));
+  other.update(opacity);
+  const replacementSquare = original.cloneNode();
+  replacementSquare.removeAttribute("data-chess-manual-mark");
+  original.replaceWith(replacementSquare);
+  other.update(opacity);
+  check("A native replacement does not duplicate a confirmed manual square",
+    getComputedStyle(replacementSquare).visibility === "hidden" &&
+    second.querySelector(".chess-marking-squares rect"));
+  clear.click();
+  check("Clear affects only the current board and leaves site marks visible",
+    !first.querySelector(".chess-marking-layer") && second.querySelector(".chess-marking-layer") &&
+    first.querySelector(".growing-circle").style.opacity === "0.8" &&
+    first.querySelector(".square-52").style.opacity === "0.5" && firstArrows().length === 1);
+  other.clear();
+  check("Clearing a redrawn square leaves no visible manual mark",
+    !second.querySelector(".chess-marking-squares") &&
+    getComputedStyle(replacementSquare).visibility === "hidden");
+  const checkFX = document.createElement("div");
+  checkFX.className = "vfx vfx-king-check-square square-53";
+  second.append(checkFX);
+  other.update(opacity);
+  check("A king-check marker removes only the conflicting manual square",
+    !second.querySelector(".chess-marking-squares") && checkFX.isConnected);
+  checkFX.remove();
+  other.begin(pointer(second, 4, 5));
+  second.querySelector(".highlight")?.remove();
+  other.end(pointer(second, 4, 5));
+  other.update(opacity);
+  check("A new manual gesture can mark the square once the check marker is gone",
+    Boolean(second.querySelector(".chess-marking-squares")));
+  sessions.set(second, 2);
+  other.update(opacity);
+  check("A new game in the same board resets its state", !second.querySelector(".chess-marking-layer, button"));
+  const integrationBoard = document.querySelector("#integration");
+  for (const board of [integrationBoard, document.querySelector("#integration-other")]) {
+    board.addEventListener("contextmenu", event => event.preventDefault());
+    board.addEventListener("pointerup", event => {
+      if (event.button !== 2) return;
+      const existing = board.querySelector('.highlight[style*="opacity: 0.8"]');
+      if (existing) { existing.remove(); return; }
+      const notation = ChessBoardMarkings.squareAt(board.getBoundingClientRect(), false, event.clientX, event.clientY);
+      if (!notation) return;
+      const node = square(board);
+      node.className = `highlight square-${notation.charCodeAt(0) - 96}${notation[1]}`;
+    });
+  }
+  document.querySelector("#tab-clear").addEventListener("click", () => {
+    const result = document.querySelector("#tab-clear-result");
+    for (const listener of messageListeners) {
+      listener({ type: "chess-clear-markings" }, { id: chrome.runtime.id },
+        response => { result.value = String(response.cleared); });
+    }
+  });
+  document.querySelector("#native-reset").addEventListener("click", () => {
+    integrationBoard.querySelector(".highlight")?.remove();
+    setPreference("markingOpacity", 0.57);
+  });
+  nativeSvg.firstElementChild.setAttribute("fill", "rgba(255, 170, 0, 0.8)");
+  setPreference("arrowNumberPreferences", { enabled: true });
+  requestAnimationFrame(() => {
+    const badge = first.querySelector(".chess-arrow-numbers span");
+    const style = badge && getComputedStyle(badge);
+    check("The rendered number has a solid matching fill at the start of the shaft",
+      style?.backgroundColor === "rgb(255, 170, 0)" && style.color === "rgb(0, 0, 0)" && style.width === "32px" &&
+      near(parseFloat(badge.style.left), 20.8) && near(parseFloat(badge.style.top), 262.4));
+    const badgeRect = badge.getBoundingClientRect();
+    const boardRect = first.getBoundingClientRect();
+    check("The number is centered on its shaft anchor",
+      Math.abs(badgeRect.left + badgeRect.width / 2 - boardRect.left - parseFloat(badge.style.left)) < 0.05 &&
+      Math.abs(badgeRect.top + badgeRect.height / 2 - boardRect.top - parseFloat(badge.style.top)) < 0.05);
+    document.title = "PASS — Markings";
+  });
+</script>
+</html>

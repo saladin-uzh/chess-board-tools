@@ -10,7 +10,7 @@ for (const file of ["src/shared/settings.js", "src/features/arrows/arrow-board.j
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context);
 }
 
-function polygon(notation, fill, points = [{ x: 54.875, y: 85.75 }, { x: 54.875, y: 101.75 }]) {
+function polygon(notation, fill, points = [{ x: 54.875, y: 85.75 }, { x: 54.875, y: 101.75 }, { x: 57.625, y: 85.75 }]) {
   const cx = notation === "e2e4" ? 56.25 : 81.25, cy = notation === "e2e4" ? 81.25 : 93.75;
   return { localName: "polygon", points: { numberOfItems: points.length, getItem: i => points[i] },
     transform: { baseVal: { numberOfItems: 1, getItem: () => ({ type: 4 }) } },
@@ -24,10 +24,10 @@ test("native arrow polygons are read in DOM order and mapped to board coordinate
     { x: 89.25, y: 115.5 }, { x: 89.25, y: 117.375 }, { x: 82.625, y: 117.375 }, { x: 82.625, y: 98.25 }];
   const shapes = [polygon("e2e4", "rgb(255, 0, 0)"), polygon("g1f3", "rgb(0, 0, 255)", knight)];
   const svg = { querySelectorAll: () => shapes };
-  const board = { classList: { contains: () => false }, querySelector: () => svg, getBoundingClientRect: () => ({ left: 100, top: 200, width: 800, height: 800 }) };
+  const board = { classList: { contains: () => false }, querySelector: selector => selector.endsWith("svg.arrows") ? svg : null, getBoundingClientRect: () => ({ left: 100, top: 200, width: 800, height: 800 }) };
   assert.deepEqual(JSON.parse(JSON.stringify(context.ChessArrowBoard.read(board))), [
-    { x: 450, y: 650, dx: 0, dy: -1, color: "rgb(255, 0, 0)" },
-    { x: 650, y: 750, dx: 0, dy: -1, color: "rgb(0, 0, 255)" },
+    { x: 450, y: 650, tailX: 450, tailY: 614, dx: 0, dy: -1, color: "rgb(255, 0, 0)" },
+    { x: 650, y: 750, tailX: 650, tailY: 714, dx: 0, dy: -1, color: "rgb(0, 0, 255)" },
   ]);
   shapes.splice(0, 1);
   assert.equal(context.ChessArrowBoard.read(board).length, 1);
@@ -35,7 +35,7 @@ test("native arrow polygons are read in DOM order and mapped to board coordinate
 
 test("SVG rotation pivot identifies the source after a board flip", () => {
   const shape = polygon("e2e4", "orange");
-  const board = { querySelector: () => ({ querySelectorAll: () => [shape] }),
+  const board = { querySelector: selector => selector.endsWith("svg.arrows") ? { querySelectorAll: () => [shape] } : null,
     getBoundingClientRect: () => ({ left: 100, top: 200, width: 800, height: 800 }) };
   shape.getAttribute = name => name === "data-arrow" ? "e2e4" : name === "transform" ? "rotate(0 43.75 18.75)" : null;
   shape.getScreenCTM = () => ({ a: 8, b: 0, c: 0, d: 8, e: 100, f: 200 });
@@ -45,10 +45,22 @@ test("SVG rotation pivot identifies the source after a board flip", () => {
   assert.equal(arrow.dy, 1);
 });
 
+test("numbered arrows use the shaft start and count translucent shades by their opaque color", () => {
+  const arrows = [
+    { x: 225, y: 300, tailX: 279, tailY: 300, dx: 1, dy: 0, color: "rgba(255, 170, 0, 0.8)" },
+    { x: 375, y: 300, tailX: 321, tailY: 300, dx: -1, dy: 0, color: "rgb(255, 170, 0)" },
+  ];
+  const labels = context.ChessArrowBoard.number(arrows, 1200, 1200);
+  assert.deepEqual(Array.from(labels, ({ x, y, color, ordinal }) => ({ x, y, color, ordinal })), [
+    { x: 279, y: 300, color: "rgb(255, 170, 0)", ordinal: 1 },
+    { x: 321, y: 300, color: "rgb(255, 170, 0)", ordinal: 2 },
+  ]);
+});
+
 test("first label follows the initial segment and crowded labels stay near their anchor", () => {
   const arrows = Array.from({ length: 5 }, () => ({ x: 400, y: 400, dx: 1, dy: 0, color: "orange" }));
   const labels = context.ChessArrowBoard.number(arrows, 800, 800);
-  assert.ok(labels[0].x > 400);
+  assert.equal(labels[0].x, 400);
   assert.equal(labels[0].y, 400);
   for (const label of labels) {
     assert.equal(label.anchorX, 400);
@@ -83,18 +95,18 @@ test("crowded starting squares place five numbers separately, including at board
   }
 });
 
-test("small boards keep 28px badges inside the board and separated", () => {
+test("small boards keep 32px badges inside the board and separated", () => {
   for (const [x, y] of [[160, 160], [0, 0], [320, 160]]) {
     const labels = context.ChessArrowBoard.number(Array.from({ length: 5 }, () => ({ x, y, color: "red" })), 320, 320);
     for (let i = 0; i < labels.length; i++) {
-      assert.ok(labels[i].x >= 14 && labels[i].x <= 306);
-      assert.ok(labels[i].y >= 14 && labels[i].y <= 306);
-      for (let j = 0; j < i; j++) assert.ok(Math.hypot(labels[i].x - labels[j].x, labels[i].y - labels[j].y) >= 28);
+      assert.ok(labels[i].x >= 16 && labels[i].x <= 304);
+      assert.ok(labels[i].y >= 16 && labels[i].y <= 304);
+      for (let j = 0; j < i; j++) assert.ok(Math.hypot(labels[i].x - labels[j].x, labels[i].y - labels[j].y) >= 32);
     }
   }
 });
 
-test("arrow observer ignores fog and number overlays but responds to native changes", async () => {
+test("arrow observer ignores writes inside its overlays and restores removed badges", async () => {
   const observers = [], frames = new Map();
   let id = 0;
   const board = { getBoundingClientRect: () => ({ width: 800, height: 800 }), querySelector: () => null };
@@ -103,20 +115,35 @@ test("arrow observer ignores fog and number overlays but responds to native chan
     MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() {} },
     ResizeObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: fn => { frames.set(++id, fn); return id; }, cancelAnimationFrame: key => frames.delete(key),
-    addEventListener() {}, chrome: { storage: { local: { get: async () => ({}) }, sync: { get: async () => ({ arrowNumberPreferences: { enabled: true } }) }, onChanged: { addListener() {}, removeListener() {} } } },
+    addEventListener() {}, chrome: { runtime: { onMessage: { addListener() {} } }, storage: { local: { get: async () => ({}) }, sync: { get: async () => ({ arrowNumberPreferences: { enabled: true } }) }, onChanged: { addListener() {}, removeListener() {} } } },
     ChessArrowBoard: { read: () => [] },
+    ChessBoardMarkingView: { BoardMarkingView: class { update() {} layersDetached() { return false; } numberedArrows() { return []; } }, OWN_UI: ".chess-marking-layer, .chess-clear-markings" },
   });
   attachPreferencesWorker(ctx.chrome);
   for (const file of ["src/shared/settings.js", "src/features/arrows/arrow-content.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), ctx);
   await new Promise(resolve => setImmediate(resolve));
   const frame = [...frames.values()][0]; frames.clear(); frame();
   const observer = observers[1];
-  const fog = { classList: { contains: name => name === "chess-fog-overlay" }, closest: selector => selector.includes(".chess-fog-overlay") ? fog : null };
-  const numbers = { classList: { contains: name => name === "chess-arrow-numbers" }, closest: selector => selector.includes(".chess-arrow-numbers") ? numbers : null };
+  const fog = { matches: selector => selector.includes(".chess-fog-overlay"), closest: selector => selector.includes(".chess-fog-overlay") ? fog : null };
+  const numbers = { matches: selector => selector.includes(".chess-arrow-numbers"), closest: selector => selector.includes(".chess-arrow-numbers") ? numbers : null };
   observer.fn([{ target: fog, type: "attributes" }]);
   observer.fn([{ target: board, type: "childList", addedNodes: [fog], removedNodes: [] }]);
-  observer.fn([{ target: board, type: "childList", addedNodes: [], removedNodes: [numbers] }]);
+  observer.fn([{ target: numbers, type: "childList", addedNodes: [], removedNodes: [{}] }]);
   assert.equal(frames.size, 0);
+  observer.fn([{ target: board, type: "childList", addedNodes: [], removedNodes: [numbers] }]);
+  assert.equal(frames.size, 1);
+  frames.clear();
+  frame();
   observer.fn([{ target: board, type: "childList", addedNodes: [fog, {}], removedNodes: [] }]);
   assert.equal(frames.size, 1);
+});
+
+test("number text contrasts with light and dark arrow fills", () => {
+  const arrows = [
+    { x: 100, y: 100, color: "rgba(255, 170, 0, 0.8)" },
+    { x: 200, y: 200, color: "rgb(0, 50, 100)" },
+  ];
+  const [light, dark] = context.ChessArrowBoard.number(arrows, 400, 400);
+  assert.equal(light.textColor, "#000");
+  assert.equal(dark.textColor, "#fff");
 });

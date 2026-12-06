@@ -1,44 +1,80 @@
 (() => {
   "use strict";
   globalThis.ChessSettingsControllers ||= {};
-  globalThis.ChessSettingsControllers.arrows = function (root = document) {
-    const { loadSyncedPreferences, saveSyncedPreferences, ARROW_STORAGE_KEY, normalizeArrows } = globalThis.ChessConfirmMoveSettings;
+  globalThis.ChessSettingsControllers.arrows = function (root = document, { clearMarkings } = {}) {
+    const { loadSyncedPreferences, saveSyncedPreferences, ARROW_STORAGE_KEY, normalizeArrows,
+      MARKING_OPACITY_KEY, normalizeMarkingOpacity } = globalThis.ChessConfirmMoveSettings;
     const toggle = root.querySelector("#number-arrows");
-    const status = root.querySelector("#arrow-save-status");
-    let saved = normalizeArrows(null);
-    let revision = 0;
-    let loading = true;
-    let saving = false;
-    function render() {
-      toggle.checked = saved.enabled;
-      toggle.disabled = loading || saving;
+    const opacity = root.querySelector("#marking-opacity");
+    const output = root.querySelector("#marking-opacity-value");
+
+    function bind(input, status, key, normalize, read, write, label) {
+      let saved = normalize(null);
+      let pending = null;
+      let revision = 0;
+      let loading = true;
+      function render() {
+        write(pending ?? saved);
+        input.disabled = loading || pending !== null;
+      }
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== "sync" || !changes[key]) return;
+        revision++;
+        saved = normalize(changes[key].newValue);
+        status.textContent = "";
+        render();
+      });
+      const loadRevision = revision;
+      loadSyncedPreferences(key).then(data => {
+        if (revision === loadRevision) saved = normalize(data[key]);
+      }).catch(() => { status.textContent = `${label} unavailable. Using defaults.`; }).finally(() => {
+        loading = false;
+        render();
+      });
+      input.addEventListener("change", async () => {
+        if (loading || pending !== null) return;
+        const next = normalize(read());
+        const saveRevision = revision;
+        pending = next;
+        render();
+        try {
+          await saveSyncedPreferences(key, next);
+          if (revision === saveRevision) saved = next;
+          status.textContent = "Saved.";
+        } catch { status.textContent = `Could not save ${label.toLowerCase()}.`; }
+        finally { pending = null; render(); }
+      });
     }
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== "sync" || !changes[ARROW_STORAGE_KEY]) return;
-      revision++;
-      saved = normalizeArrows(changes[ARROW_STORAGE_KEY].newValue);
-      status.textContent = "";
-      render();
-    });
-    const loadRevision = revision;
-    loadSyncedPreferences(ARROW_STORAGE_KEY).then(data => {
-      if (revision === loadRevision) saved = normalizeArrows(data[ARROW_STORAGE_KEY]);
-    }).catch(() => { status.textContent = "Arrow settings unavailable. Using defaults."; }).finally(() => {
-      loading = false;
-      render();
-    });
-    toggle.addEventListener("change", async () => {
-      if (loading || saving) return;
-      const next = normalizeArrows({ enabled: toggle.checked });
-      const saveRevision = revision;
-      saving = true;
-      render();
-      try {
-        await saveSyncedPreferences(ARROW_STORAGE_KEY, next);
-        if (revision === saveRevision) saved = next;
-        status.textContent = "Saved.";
-      } catch { status.textContent = "Could not save arrow settings."; }
-      finally { saving = false; render(); }
-    });
+
+    bind(toggle, root.querySelector("#arrow-save-status"), ARROW_STORAGE_KEY, normalizeArrows,
+      () => ({ enabled: toggle.checked }), saved => { toggle.checked = saved.enabled; }, "Arrow settings");
+    opacity.addEventListener("input", () => { output.value = `${opacity.value}%`; });
+    bind(opacity, root.querySelector("#marking-save-status"), MARKING_OPACITY_KEY, normalizeMarkingOpacity,
+      () => Number(opacity.value) / 100, saved => {
+        opacity.value = Math.round(saved * 100);
+        output.value = `${opacity.value}%`;
+      }, "Marking opacity");
+
+    if (typeof clearMarkings === "function") {
+      const clear = root.querySelector("#clear-markings-in-tab");
+      const feedback = root.querySelector("#clear-markings-feedback");
+      let feedbackTimer;
+      clear.disabled = false;
+      clear.addEventListener("click", async () => {
+        clear.disabled = true;
+        clearTimeout(feedbackTimer);
+        feedback.textContent = "";
+        try {
+          const cleared = await clearMarkings();
+          if (!Number.isSafeInteger(cleared) || cleared < 0) throw new Error("Clear markings unavailable");
+          feedback.textContent = cleared ? "Manual markings cleared." : "No manual markings to clear.";
+          feedbackTimer = setTimeout(() => { feedback.textContent = ""; }, 1800);
+        } catch {
+          feedback.textContent = "Could not clear markings. Open or reload the Chess.com tab and try again.";
+        } finally {
+          clear.disabled = false;
+        }
+      });
+    }
   };
 })();

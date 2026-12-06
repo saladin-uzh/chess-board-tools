@@ -38,10 +38,10 @@ wc-chess-board:has(> .chess-fog-overlay) > svg.arrows {
   z-index: 8;
 }
 wc-chess-board:has(> .chess-fog-overlay) > .chess-arrow-numbers {
-  z-index: 8;
+  z-index: 9;
 }
 wc-chess-board:has(> .chess-fog-overlay) > .promotion-window--visible {
-  z-index: 9;
+  z-index: 10;
 }
 @media (prefers-reduced-motion: reduce) {
   .chess-fog-overlay > span { transition: none; }
