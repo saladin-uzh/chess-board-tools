@@ -1,5 +1,7 @@
 (() => {
   "use strict";
+  if (globalThis.ChessMarkingActions) return;
+
   const { loadSyncedPreferences, ARROW_STORAGE_KEY, normalizeArrows,
     MARKING_OPACITY_KEY, normalizeMarkingOpacity } = globalThis.ChessConfirmMoveSettings;
   const { BoardMarkingView, OWN_UI } = globalThis.ChessBoardMarkingView;

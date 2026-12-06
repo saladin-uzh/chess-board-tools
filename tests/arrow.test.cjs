@@ -106,8 +106,10 @@ test("small boards keep 32px badges inside the board and separated", () => {
   }
 });
 
-test("arrow observer ignores writes inside its overlays and restores removed badges", async () => {
+function arrowController() {
   const observers = [], frames = new Map();
+  const pointerDown = [];
+  const startedGestures = [];
   let id = 0;
   const board = { getBoundingClientRect: () => ({ width: 800, height: 800 }), querySelector: () => null };
   const ctx = vm.createContext({
@@ -115,12 +117,42 @@ test("arrow observer ignores writes inside its overlays and restores removed bad
     MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() {} },
     ResizeObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: fn => { frames.set(++id, fn); return id; }, cancelAnimationFrame: key => frames.delete(key),
-    addEventListener() {}, chrome: { runtime: { onMessage: { addListener() {} } }, storage: { local: { get: async () => ({}) }, sync: { get: async () => ({ arrowNumberPreferences: { enabled: true } }) }, onChanged: { addListener() {}, removeListener() {} } } },
+    addEventListener(type, listener) { if (type === "pointerdown") pointerDown.push(listener); },
+    chrome: { runtime: { onMessage: { addListener() {} } }, storage: { local: { get: async () => ({}) }, sync: { get: async () => ({ arrowNumberPreferences: { enabled: true } }) }, onChanged: { addListener() {}, removeListener() {} } } },
     ChessArrowBoard: { read: () => [] },
-    ChessBoardMarkingView: { BoardMarkingView: class { update() {} layersDetached() { return false; } numberedArrows() { return []; } }, OWN_UI: ".chess-marking-layer, .chess-clear-markings" },
+    ChessBoardMarkingView: {
+      BoardMarkingView: class {
+        begin(event) { startedGestures.push(event); }
+        update() {}
+        layersDetached() { return false; }
+        numberedArrows() { return []; }
+      },
+      OWN_UI: ".chess-marking-layer, .chess-clear-markings",
+    },
   });
   attachPreferencesWorker(ctx.chrome);
-  for (const file of ["src/shared/settings.js", "src/features/arrows/arrow-content.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), ctx);
+  const run = file => vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), ctx);
+  const reinject = () => run("src/features/arrows/arrow-content.js");
+  run("src/shared/settings.js");
+  reinject();
+  return { board, observers, frames, pointerDown, startedGestures, reinject };
+}
+
+test("reinjecting arrow content leaves one board controller handling manual gestures", async () => {
+  const { board, frames, pointerDown, startedGestures, reinject } = arrowController();
+  reinject();
+  await new Promise(resolve => setImmediate(resolve));
+  const pending = [...frames.values()];
+  frames.clear();
+  for (const frame of pending) frame();
+
+  const event = { isTrusted: true, button: 2, target: { closest: () => board } };
+  for (const listener of pointerDown) listener(event);
+  assert.equal(startedGestures.length, 1);
+});
+
+test("arrow observer ignores writes inside its overlays and restores removed badges", async () => {
+  const { board, observers, frames } = arrowController();
   await new Promise(resolve => setImmediate(resolve));
   const frame = [...frames.values()][0]; frames.clear(); frame();
   const observer = observers[1];
