@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.2.5
+
+- Keep manually drawn arrows and highlighted squares visible through moves and board flips on boards that support right-click annotations.
+- Adjust marking opacity in either settings panel. Clear markings on one board or across the current tab.
+- Prevent duplicate fog layers, manual arrows, square markings, **Clear markings** buttons, turn cues and clock highlights when board helpers initialize more than once.
+- Preserve mirrored arrows such as b4–d3 and keep manual arrows when a quick left-click clears the native layer or occurs before Chess.com finishes drawing the arrow.
+
 ## 1.2.4
 
 - Match the floating settings panel more closely to Chess.com, with clearer keyboard focus and aligned section dividers.

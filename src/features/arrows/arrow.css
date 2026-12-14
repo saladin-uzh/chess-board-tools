@@ -11,16 +11,13 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  border: 3px solid #fff;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   color: #fff;
-  background: #202428;
   font: 700 13px/1 system-ui, sans-serif;
-  text-shadow: 0 1px 2px #000;
-  box-shadow: 0 1px 3px #0009;
+  box-shadow: 0 0 0 1px #00000025;
   pointer-events: none !important;
 }
 .chess-arrow-numbers > i {
@@ -28,4 +25,57 @@
   height: 2px;
   transform-origin: left center;
   pointer-events: none !important;
+}
+
+wc-chess-board [data-chess-manual-mark] {
+  visibility: hidden !important;
+}
+.chess-marking-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none !important;
+}
+.chess-marking-arrows {
+  z-index: 3;
+}
+.chess-marking-arrows > polygon {
+  stroke: #00000025;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+wc-chess-board:has(> .chess-fog-overlay) > .chess-marking-squares {
+  z-index: 6;
+}
+wc-chess-board:has(> .chess-fog-overlay) > .chess-marking-arrows {
+  z-index: 8;
+}
+.chess-clear-markings {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 32px;
+  max-inline-size: 100%;
+  block-size: 24px;
+  margin-block-start: -2px;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  color: var(--color-icon-default, light-dark(#4d4a47, #b7b5b3));
+  background: transparent;
+  font: 600 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.chess-clear-markings:enabled:hover,
+.chess-clear-markings:focus-visible {
+  color: var(--color-text-default, light-dark(#312e2b, #fff));
+}
+.chess-clear-markings:focus-visible {
+  outline: 2px solid var(--color-text-brand, #81b64c);
+  outline-offset: -2px;
+}
+.chess-clear-markings:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

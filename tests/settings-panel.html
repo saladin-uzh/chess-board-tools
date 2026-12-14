@@ -17,7 +17,14 @@
 <ol id="results"></ol>
 <script>
   const changes = [], messages = [], values = { local: {}, sync: {} };
-  const fixture = window.settingsFixture = { failSave: false, saveGate: null, confirms: 0 };
+  const fixture = window.settingsFixture = { failSave: false, saveGate: null, confirms: 0, drawn: 2 };
+  window.ChessMarkingActions = {
+    clearTab() {
+      const cleared = fixture.drawn;
+      fixture.drawn = 0;
+      return cleared;
+    },
+  };
   fixture.emit = (area, key, value) => {
     values[area][key] = value;
     for (const listener of changes) listener({ [key]: { newValue: value } }, area);
@@ -72,7 +79,7 @@
       if (!condition) throw new Error(name);
     }
     const toolbar = document.querySelector("#toolbar");
-    ChessSettingsView.mount(toolbar);
+    ChessSettingsView.mount(toolbar, { clearMarkings: () => window.ChessMarkingActions.clearTab() });
     await tick();
     const shadow = document.querySelector("[data-chess-settings-ui]").shadowRoot;
     const find = selector => shadow.querySelector(selector);
@@ -83,12 +90,12 @@
     const launcherAt = left => Math.abs(launcher.getBoundingClientRect().left - Math.min(left, availableLeft)) < 0.05;
     const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
     document.documentElement.style.setProperty("--navWidth", "17rem");
-    check("Launcher clears the expanded site navigation", launcherAt(17 * rootFontSize + 24));
+    check("Launcher clears the expanded site navigation", launcherAt(17 * rootFontSize + 12));
     document.body.style.setProperty("--navWidth", "5.6rem");
-    check("Launcher follows the body's collapsed navigation width", launcherAt(5.6 * rootFontSize + 24));
+    check("Launcher follows the body's collapsed navigation width", launcherAt(5.6 * rootFontSize + 12));
     document.body.style.removeProperty("--navWidth");
     document.documentElement.style.removeProperty("--navWidth");
-    check("Launcher has a visible fallback without the site token", launcherAt(narrow ? 178 : 80));
+    check("Launcher has a visible fallback without the site token", launcherAt(narrow ? 166 : 68));
     check("Toolbar message opens settings", fixture.open()?.opened === true);
     fixture.open(); await tick();
     check("Repeated opening keeps one panel", shadow.querySelectorAll(".panel").length === 1);
@@ -96,8 +103,52 @@
     check("Default panel opens above the launcher when space allows", innerWidth <= 768 || buttonRect.top < initial.height + 24 ||
       (Math.abs(initial.left - buttonRect.left) < 1 && Math.abs(initial.bottom - buttonRect.top + 12) < 1));
     const content = find(".content"), initialPanel = find(".panel");
+    const green = "rgb(129, 182, 76)";
+    const divider = find(".footer-divider");
+    const dividerStyle = getComputedStyle(divider);
+    check("Floating panel uses the reference border and dividers",
+      getComputedStyle(initialPanel).borderTopColor === green &&
+      [...shadow.querySelectorAll('.assist-settings, .player-settings, .fog-settings, .arrow-settings, label[for="ticking-enabled"]')]
+        .every(section => getComputedStyle(section).borderTopColor === green) &&
+      getComputedStyle(divider, "::before").backgroundColor === green);
+    check("Floating panel keeps the reference padding and scroll gutter",
+      getComputedStyle(content).padding === "8px 2px 8px 12px" &&
+      dividerStyle.paddingInlineStart === "12px" && dividerStyle.paddingInlineEnd === "0px" &&
+      getComputedStyle(content).scrollbarGutter === "stable");
     check("Default panel fits its content when the viewport permits", initialPanel.offsetHeight >= innerHeight - 24 || content.scrollHeight <= content.clientHeight + 1);
+    if (content.scrollHeight > content.clientHeight) {
+      content.scrollTop = 20;
+      check("Constrained panel scrolls its content", content.scrollTop > 0);
+      content.scrollTop = 0;
+    }
     check("Both surfaces use the existing defaults", find("#confirm-key").value === "Space" && !find("#keyboard-enabled").checked && find("#tick-frequency").value === "auto");
+    const toolbarOpacity = toolbar.querySelector("#marking-opacity");
+    check("Marking opacity starts at 60% in both settings", toolbarOpacity.value === "60" && find("#marking-opacity").value === "60");
+    check("Both marking opacity sliders are limited to 50–90%", [toolbarOpacity, find("#marking-opacity")]
+      .every(input => input.min === "50" && input.max === "90"));
+    fixture.emit("sync", "markingOpacity", 0.37);
+    check("Both surfaces display the minimum for legacy low values", toolbarOpacity.value === "50" &&
+      find("#marking-opacity-value").value === "50%");
+    fixture.emit("sync", "markingOpacity", 1);
+    check("Both surfaces display the maximum for legacy high values", toolbarOpacity.value === "90" &&
+      find("#marking-opacity-value").value === "90%");
+    toolbarOpacity.value = "50";
+    toolbarOpacity.dispatchEvent(new Event("change")); await tick();
+    check("Toolbar marking opacity syncs to the page", find("#marking-opacity-value").value === "50%");
+    find("#marking-opacity").value = "90";
+    find("#marking-opacity").dispatchEvent(new Event("change")); await tick();
+    check("Page marking opacity syncs to the toolbar", toolbarOpacity.value === "90" &&
+      values.sync.markingOpacity === 0.9 && values.sync.arrowNumberPreferences === undefined);
+    find("#clear-markings-in-tab").click(); await tick();
+    check("Floating panel clears the current tab and reports completion", fixture.drawn === 0 &&
+      find("#clear-markings-feedback").textContent === "Manual markings cleared.");
+    toolbar.querySelector("#clear-markings-in-tab").click(); await tick();
+    check("Popup reports an empty tab successfully",
+      toolbar.querySelector("#clear-markings-feedback").textContent === "No manual markings to clear.");
+    fixture.drawn = 2;
+    toolbar.querySelector("#clear-markings-in-tab").click(); await tick();
+    check("Popup also clears all markings in the focused tab", fixture.drawn === 0 &&
+      toolbar.querySelector("#clear-markings-feedback").textContent === "Manual markings cleared.");
     toolbar.querySelector("#confirm-key").value = "Enter";
     toolbar.querySelector("#confirm-key").dispatchEvent(new Event("change")); await tick();
     check("Shortcut updates reach the page panel", find("#confirm-key").value === "Enter");
@@ -131,17 +182,20 @@
     find(".move").focus();
     const before = find(".panel").getBoundingClientRect();
     find(".move").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, composed: true })); await tick();
-    check("Keyboard movement persists geometry", values.local.floatingSettingsPreferences.left === before.left - 10);
+    check("Keyboard movement persists geometry within the viewport",
+      values.local.floatingSettingsPreferences.left === Math.max(12, before.left - 10));
     find(".resize").focus();
     find(".resize").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, composed: true })); await tick();
-    check("Keyboard resizing persists geometry", values.local.floatingSettingsPreferences.width === before.width - 10);
+    const resizedWidth = Math.max(Math.min(300, innerWidth - 24), before.width - 10);
+    check("Keyboard resizing persists geometry within the viewport",
+      values.local.floatingSettingsPreferences.width === resizedWidth);
     const panel = find(".panel"); history.pushState({}, "", "#spa-test");
     check("SPA navigation preserves the same open panel", find(".panel") === panel && !panel.hidden);
     find(".move").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, composed: true }));
     check("Escape closes the panel and restores focus", panel.hidden && shadow.activeElement === find(".launcher"));
     find(".launcher").click();
-    check("Reopening restores geometry", !panel.hidden && panel.getBoundingClientRect().width === before.width - 10);
-    const savedStatuses = ["#assist-save-status", "#player-save-status", "#arrow-save-status", "#fog-save-status"];
+    check("Reopening restores geometry", !panel.hidden && panel.getBoundingClientRect().width === resizedWidth);
+    const savedStatuses = ["#assist-save-status", "#player-save-status", "#arrow-save-status", "#marking-save-status", "#fog-save-status"];
     savedStatuses.forEach(selector => { find(selector).textContent = "Saved."; });
     await tick();
     check("Save confirmation animates when reduced motion is off", matchMedia("(prefers-reduced-motion: reduce)").matches ||

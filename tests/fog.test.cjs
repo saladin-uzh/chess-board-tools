@@ -409,7 +409,7 @@ test('both fog worlds inject on puzzle routes for SPA transitions while retainin
   assert.deepEqual(manifest.permissions, ['storage']);
 });
 
-function controller() {
+function controller(pathname = '/analysis') {
   const loading = deferred();
   const storageChange = new Set();
   let messageListener;
@@ -442,7 +442,7 @@ function controller() {
   let current = new Element(); current.id = 'board-analysis-board';
   let snapshot = { position: parseFEN(fen({ b2: 'P' })), side: 'white', selected: index('b2'), flipped: false };
   const ctx = vm.createContext({
-    location: { pathname: '/analysis' },
+    location: { pathname },
     document: { querySelector: () => current, createElement: () => new Element() },
     MutationObserver: Observer, ResizeObserver: Observer,
     requestAnimationFrame: fn => { const id = ++counter; frames.set(id, fn); return id; },
@@ -462,6 +462,7 @@ function controller() {
   };
   return {
     loading, tick, observers, timers, frames, events,
+    reinject() { run(ctx, 'src/features/piece-vision/fog-content.js'); },
     get board() { return current; },
     get snapshot() { return snapshot; },
     set snapshot(value) { snapshot = value; },
@@ -470,6 +471,27 @@ function controller() {
     status() { let value; messageListener({ type: 'chess-fog-status' }, {}, response => { value = response.status; }); return value; },
   };
 }
+
+test('reinjecting fog in Game Review keeps one overlay and one refresh timer', async () => {
+  const app = controller('/analysis/game/live/123/review');
+  app.loading.resolve({ fogPreferences: { enabled: true, perspective: 'white' } });
+  await flush();
+  app.tick();
+  const overlay = app.board.children[0];
+  assert.ok(overlay);
+
+  app.reinject();
+  await flush();
+  app.tick();
+  assert.equal(app.board.children.length, 1);
+  assert.equal(app.board.children[0], overlay);
+  assert.equal(app.timers.size, 1);
+
+  app.change({ enabled: false });
+  app.tick();
+  assert.equal(app.board.children.length, 0);
+  assert.equal(app.timers.size, 0);
+});
 
 test('overlay rotates logical squares, preserves selection and removes transient masks', async () => {
   const app = controller();

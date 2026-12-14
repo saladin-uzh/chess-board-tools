@@ -1,5 +1,7 @@
 (() => {
   "use strict";
+  if (globalThis.ChessFogStatus) return;
+
   const { loadSyncedPreferences, FOG_STORAGE_KEY, normalizeFog } = globalThis.ChessConfirmMoveSettings;
   const { read } = globalThis.ChessFogBoard;
   const { visibility } = globalThis.ChessFogVisibility;

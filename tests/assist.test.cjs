@@ -164,6 +164,7 @@ function harness({ realTimer = false, AudioContext = null, realAudio = false, re
   run(c, 'src/features/board-assist/assist-content.js');
   function dispatch(type, event = {}) { event.type = type; for (const fn of listeners[type] || []) fn(event); }
   return { document, get board() { return board; }, selectionAction(value) { selectionAction = value; }, clickedBoards, cancelledBoards, cancelPremoves: () => c.ChessAssistInput.cancelPremoves(), boards(value) { candidates = value; }, clicks, ticks, unlocks, navigator: c.navigator, timerCalls, timerResets, listeners, docListeners,
+    reinject() { run(c, 'src/features/board-assist/assist-content.js'); },
     clock(color, layout = primaryLayout) { const clock = new Element(); if (color) clock.classList.add(`clock-${color}`); clock.layout = layout; clocks.push(clock); return clock; },
     clockLayout,
     route(pathname) { c.location.pathname = pathname; },
@@ -639,6 +640,27 @@ test('reduced motion shows a brief static highlight which clears across tick lif
     assert.equal(clock.classList.contains('native-clock-style'), true, action);
     assert.deepEqual(app.ticks, [10000], action);
   }
+});
+
+test('reinjecting board assist during an own turn does not start a second cue or clock pulse', async () => {
+  const app = harness({ realTimer: true });
+  await flush();
+  app.route('/game/live/123');
+  const clock = app.clock('white');
+  app.state({ ...snapshot, context: 'human' });
+  app.change({ ticking: true });
+
+  app.advance(300);
+  app.reinject();
+  await flush();
+  app.change({ ticking: true });
+
+  app.advance(9700);
+  app.poll();
+  app.advance(300);
+  app.poll();
+  assert.deepEqual(app.ticks, [10000]);
+  assert.equal(clock.animations.length, 1);
 });
 
 test('a same-game route transition clears stale feedback and preserves pending-turn cadence', async () => {
