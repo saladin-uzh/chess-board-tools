@@ -59,6 +59,10 @@
         </label>
         <p>Number drawn arrows separately for each color.</p>
         <p class="status" id="arrow-save-status" role="status" aria-live="polite"></p>
+        <label class="field fog-toggle" for="persistent-markings">
+          <span>Keep markings between moves</span><input id="persistent-markings" type="checkbox" checked disabled>
+        </label>
+        <p class="status" id="persistent-markings-save-status" role="status" aria-live="polite"></p>
         <label class="field settings-pair" for="marking-opacity">
           <span>Marking opacity <output id="marking-opacity-value" for="marking-opacity">60%</output></span>
           <input id="marking-opacity" type="range" min="50" max="90" step="1" value="60" disabled>

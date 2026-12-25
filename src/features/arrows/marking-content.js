@@ -26,9 +26,10 @@
   }
 
   class BoardMarkingView {
-    constructor(board, schedule) {
+    constructor(board, schedule, persistMarkings = true) {
       this.board = board;
       this.schedule = schedule;
+      this.persistMarkings = persistMarkings;
       this.session = null;
       this.marks = new Markings();
       this.hidden = new Set();
@@ -52,6 +53,7 @@
     }
 
     begin(event) {
+      if (!this.persistMarkings) return;
       this.finish(undefined, true);
       const flipped = this.readSession();
       const from = squareAt(this.board.getBoundingClientRect(), flipped, event.clientX, event.clientY);
@@ -68,6 +70,12 @@
       if (!to) return;
       this.pending = { ...gesture, notation: gesture.from === to ? to : gesture.from + to, retried: false };
       this.schedule();
+    }
+
+    setMarkingPersistence(enabled) {
+      if (this.persistMarkings === enabled) return;
+      this.persistMarkings = enabled;
+      if (!enabled) this.reset();
     }
 
     capturePendingMark(current) {

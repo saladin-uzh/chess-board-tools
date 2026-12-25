@@ -294,6 +294,56 @@
     delayedArrow.hasAttribute("data-chess-manual-mark") &&
     Boolean(second.querySelector('.chess-marking-arrows polygon[data-arrow="e2e4"]')));
 
+  other.begin(pointer(second, 4, 5));
+  const persistentSquare = square(second);
+  other.end(pointer(second, 4, 5));
+  other.update(opacity);
+  other.begin(pointer(second, 1, 4));
+  other.end(pointer(second, 3, 5));
+  other.setMarkingPersistence(false);
+  secondArrows.append(mirrored);
+  other.update(opacity);
+  check("Disabling persistence releases visible native arrows and drops retained and pending arrows",
+    !second.querySelector(".chess-marking-arrows") && ChessArrowBoard.read(second).length === 2 &&
+    other.numberedArrows(secondRect).length === 0);
+  check("Disabling persistence releases native highlights and removes both layers and the clear button",
+    !persistentSquare.hasAttribute("data-chess-manual-mark") && !second.querySelector(".chess-marking-layer") &&
+    !other.clearButton && other.clear() === 0);
+  persistentSquare.remove();
+  other.begin(pointer(second, 4, 5));
+  const nativeSquare = square(second);
+  other.end(pointer(second, 4, 5));
+  other.update(opacity);
+  check("New highlights remain native while persistence is disabled",
+    !nativeSquare.hasAttribute("data-chess-manual-mark") && !second.querySelector(".chess-marking-squares"));
+  nativeSquare.remove();
+  delayedArrow.remove();
+  other.begin(pointer(second, 4, 6));
+  secondArrows.append(delayedArrow);
+  other.end(pointer(second, 4, 4));
+  other.update(opacity);
+  check("New arrows remain native while persistence is disabled",
+    !delayedArrow.hasAttribute("data-chess-manual-mark") && !second.querySelector(".chess-marking-arrows"));
+  delayedArrow.remove();
+  other.setMarkingPersistence(true);
+  other.begin(pointer(second, 4, 5));
+  const newSquare = square(second);
+  other.end(pointer(second, 4, 5));
+  other.update(opacity);
+  newSquare.remove();
+  other.update(opacity);
+  check("Re-enabling persistence keeps new highlights after native clearing",
+    Boolean(second.querySelector(".chess-marking-squares rect")));
+  other.begin(pointer(second, 4, 6));
+  secondArrows.append(delayedArrow);
+  other.end(pointer(second, 4, 4));
+  other.update(opacity);
+  delayedArrow.remove();
+  other.update(opacity);
+  check("Re-enabling persistence keeps new arrows after native clearing",
+    second.querySelectorAll(".chess-marking-arrows polygon").length === 1 &&
+    Boolean(second.querySelector('.chess-marking-arrows polygon[data-arrow="e2e4"]')));
+
   const integrationBoard = document.querySelector("#integration");
   for (const board of [integrationBoard, document.querySelector("#integration-other")]) {
     board.addEventListener("contextmenu", event => event.preventDefault());

@@ -3,8 +3,10 @@
   globalThis.ChessSettingsControllers ||= {};
   globalThis.ChessSettingsControllers.arrows = function (root = document, { clearMarkings } = {}) {
     const { loadSyncedPreferences, saveSyncedPreferences, ARROW_STORAGE_KEY, normalizeArrows,
+      PERSISTENT_MARKINGS_KEY, normalizePersistentMarkings,
       MARKING_OPACITY_KEY, normalizeMarkingOpacity } = globalThis.ChessConfirmMoveSettings;
     const toggle = root.querySelector("#number-arrows");
+    const persistence = root.querySelector("#persistent-markings");
     const opacity = root.querySelector("#marking-opacity");
     const output = root.querySelector("#marking-opacity-value");
 
@@ -48,6 +50,8 @@
 
     bind(toggle, root.querySelector("#arrow-save-status"), ARROW_STORAGE_KEY, normalizeArrows,
       () => ({ enabled: toggle.checked }), saved => { toggle.checked = saved.enabled; }, "Arrow settings");
+    bind(persistence, root.querySelector("#persistent-markings-save-status"), PERSISTENT_MARKINGS_KEY, normalizePersistentMarkings,
+      () => persistence.checked, saved => { persistence.checked = saved; }, "Marking persistence");
     opacity.addEventListener("input", () => { output.value = `${opacity.value}%`; });
     bind(opacity, root.querySelector("#marking-save-status"), MARKING_OPACITY_KEY, normalizeMarkingOpacity,
       () => Number(opacity.value) / 100, saved => {

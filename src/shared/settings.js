@@ -10,6 +10,8 @@
   const normalizePlayers = value => ({ enabled: value?.enabled === true });
   const ARROW_STORAGE_KEY = "arrowNumberPreferences";
   const normalizeArrows = value => ({ enabled: value?.enabled === true });
+  const PERSISTENT_MARKINGS_KEY = "persistentMarkings";
+  const normalizePersistentMarkings = value => value !== false;
   const MARKING_OPACITY_KEY = "markingOpacity";
   const normalizeMarkingOpacity = value =>
     typeof value === "number" && value >= 0 && value <= 1 ? Math.min(0.9, Math.max(0.5, value)) : 0.6;
@@ -115,6 +117,8 @@
     normalizePlayers,
     ARROW_STORAGE_KEY,
     normalizeArrows,
+    PERSISTENT_MARKINGS_KEY,
+    normalizePersistentMarkings,
     MARKING_OPACITY_KEY,
     normalizeMarkingOpacity,
     DEFAULT_FOG,

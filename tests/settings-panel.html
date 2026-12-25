@@ -122,6 +122,15 @@
       content.scrollTop = 0;
     }
     check("Both surfaces use the existing defaults", find("#confirm-key").value === "Space" && !find("#keyboard-enabled").checked && find("#tick-frequency").value === "auto");
+    const toolbarPersistence = toolbar.querySelector("#persistent-markings");
+    const pagePersistence = find("#persistent-markings");
+    check("Both surfaces keep markings by default", toolbarPersistence.checked && pagePersistence.checked);
+    toolbarPersistence.click(); await tick();
+    check("Disabling marking persistence in the toolbar updates the page",
+      !pagePersistence.checked && values.sync.persistentMarkings === false);
+    pagePersistence.click(); await tick();
+    check("Enabling marking persistence on the page updates the toolbar independently of numbering",
+      toolbarPersistence.checked && values.sync.persistentMarkings === true && values.sync.arrowNumberPreferences === undefined);
     const toolbarOpacity = toolbar.querySelector("#marking-opacity");
     check("Marking opacity starts at 60% in both settings", toolbarOpacity.value === "60" && find("#marking-opacity").value === "60");
     check("Both marking opacity sliders are limited to 50–90%", [toolbarOpacity, find("#marking-opacity")]
