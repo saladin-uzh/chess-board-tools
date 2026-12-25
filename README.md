@@ -90,8 +90,11 @@ Chess.com tabs after updating the extension to make this panel available.
 has its own sequence, which is recalculated when arrows change. The option is
 off by default and saved with Chrome Sync. Square highlights are not numbered.
 
-On boards that accept native right-click annotations, drawn arrows and highlighted
-squares stay visible through moves and board flips. Repeat the same gesture to
+**Keep markings between moves** keeps right-click arrows and square highlights
+visible through moves and board flips on supported boards. It is on by default
+and uses Chrome Sync. Turning it off discards retained markings and lets
+Chess.com clear both kinds of annotations as usual.
+**Number arrows** can still label the arrows visible on the board. Repeat the same gesture to
 toggle a marking, or use **Clear markings** by that board. In the popup or the
 floating settings, **Clear markings in this tab** clears all boards in that tab.
 A native Chess.com

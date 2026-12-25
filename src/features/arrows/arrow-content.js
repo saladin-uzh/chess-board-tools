@@ -3,6 +3,7 @@
   if (globalThis.ChessMarkingActions) return;
 
   const { loadSyncedPreferences, ARROW_STORAGE_KEY, normalizeArrows,
+    PERSISTENT_MARKINGS_KEY, normalizePersistentMarkings,
     MARKING_OPACITY_KEY, normalizeMarkingOpacity } = globalThis.ChessConfirmMoveSettings;
   const { BoardMarkingView, OWN_UI } = globalThis.ChessBoardMarkingView;
   const OWN_LAYERS = `.chess-arrow-numbers, .chess-fog-overlay, ${OWN_UI}`;
@@ -10,6 +11,8 @@
   let gestureBoard = null;
   let opacity = normalizeMarkingOpacity(null);
   let opacityRevision = 0;
+  let persistMarkings = false;
+  let persistenceRevision = 0;
   let enabled = false;
   let revision = 0;
   let frame = null;
@@ -34,7 +37,7 @@
     for (const board of observers.keys()) if (!boards.includes(board)) detach(board);
     for (const board of boards) {
       if (!observers.has(board)) {
-        const view = new BoardMarkingView(board, schedule);
+        const view = new BoardMarkingView(board, schedule, persistMarkings);
         markings.set(board, view);
         const observer = new MutationObserver(records => {
           const labelsDetached = records.some(record => record.type === "childList" && record.target === board &&
@@ -110,9 +113,18 @@
   });
   pageObserver.observe(document.documentElement, { subtree: true, childList: true });
   function apply(value) { enabled = normalizeArrows(value).enabled; schedule(); }
+  function applyMarkingPersistence(value) {
+    persistMarkings = normalizePersistentMarkings(value);
+    for (const view of markings.values()) view.setMarkingPersistence(persistMarkings);
+    schedule();
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync") return;
     if (changes[ARROW_STORAGE_KEY]) { revision++; apply(changes[ARROW_STORAGE_KEY].newValue); }
+    if (changes[PERSISTENT_MARKINGS_KEY]) {
+      persistenceRevision++;
+      applyMarkingPersistence(changes[PERSISTENT_MARKINGS_KEY].newValue);
+    }
     if (changes[MARKING_OPACITY_KEY]) {
       opacityRevision++;
       opacity = normalizeMarkingOpacity(changes[MARKING_OPACITY_KEY].newValue);
@@ -123,6 +135,10 @@
   loadSyncedPreferences(ARROW_STORAGE_KEY).then(data => {
     if (revision === loadingRevision) apply(data[ARROW_STORAGE_KEY]);
   }).catch(() => { if (revision === loadingRevision) apply(null); });
+  const loadingPersistenceRevision = persistenceRevision;
+  loadSyncedPreferences(PERSISTENT_MARKINGS_KEY).then(data => {
+    if (persistenceRevision === loadingPersistenceRevision) applyMarkingPersistence(data[PERSISTENT_MARKINGS_KEY]);
+  }).catch(() => { if (persistenceRevision === loadingPersistenceRevision) applyMarkingPersistence(null); });
   const loadingOpacityRevision = opacityRevision;
   loadSyncedPreferences(MARKING_OPACITY_KEY).then(data => {
     if (opacityRevision === loadingOpacityRevision) {

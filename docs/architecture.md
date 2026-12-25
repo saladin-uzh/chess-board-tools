@@ -54,13 +54,13 @@ fog and below pieces. Opaque native highlights retain their original layer.
 The native inline opacity convention identifies which highlights to lift;
 no host opacity or visibility is changed.
 
-Shortcut, player privacy, overlay, arrow numbering and board-helper preferences use separate
-`chrome.storage.sync` keys. Fog, arrow numbering and board-helper controllers/content scripts send storage
+Shortcut, player privacy, overlay, arrow numbering, marking persistence, marking opacity and board-helper preferences use separate
+`chrome.storage.sync` keys. The overlay, arrow and board-helper modules send storage
 requests to `src/background/preferences-worker.js`. Its per-key queues serialize migration and
 explicit saves across tabs and settings surfaces, so a delayed migration cannot
 overwrite a later local save. Failed operations do not block subsequent requests;
 independent keys can proceed concurrently. The worker accepts only messages from
-this extension for the three helper keys and normalizes all stored values.
+this extension for the registered helper keys and normalizes all stored values.
 
 The worker migrates normalized legacy local values only when the sync key is
 absent. Incoming Sync events invalidate pending read snapshots. Existing sync

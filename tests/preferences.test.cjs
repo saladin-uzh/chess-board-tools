@@ -90,6 +90,19 @@ test('new installations do not write default preferences or geometry to sync', a
   assert.equal(app.writes.length, 0);
 });
 
+test('marking persistence defaults to enabled and saves independently of numbering', async () => {
+  const app = setup({ sync: { arrowNumberPreferences: { enabled: true } } });
+  const { PERSISTENT_MARKINGS_KEY: key, normalizePersistentMarkings } = app.settings;
+  const initial = await app.settings.loadSyncedPreferences(key);
+  assert.equal(normalizePersistentMarkings(initial[key]), true);
+  assert.equal(app.writes.length, 0);
+  await app.settings.saveSyncedPreferences(key, false);
+  assert.equal(normalizePersistentMarkings((await app.client().loadSyncedPreferences(key))[key]), false);
+  assert.deepEqual(app.sync.arrowNumberPreferences, { enabled: true });
+  await app.client().saveSyncedPreferences(key, true);
+  assert.deepEqual(app.writes, [{ [key]: false }, { [key]: true }]);
+});
+
 test('migration normalizes malformed legacy values before syncing', async () => {
   const app = setup({ local: { fogPreferences: { enabled: 'true', opacity: 100, perspective: 'unknown', position: 'private' } } });
   await app.settings.loadSyncedPreferences('fogPreferences');
